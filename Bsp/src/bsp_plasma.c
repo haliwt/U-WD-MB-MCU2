@@ -8,7 +8,7 @@
 **/
 void Plasma_Ctrl(void)
 {
-	  if(works_interval_f == false){
+	  if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
         if(plasma_open_f==true)
 		    {
 		        PLASMA_ON();

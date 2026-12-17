@@ -58,7 +58,7 @@ extern uint8_t Times1minute;
 extern uint16_t Times1minCnt;
 extern uint8_t Cacl_time_sec;
 
-extern volatile uint8_t time_5ms_f;
+
 
 extern uint8_t disp_second_f ;
 extern bool ptc_high_temperature_f;
@@ -109,10 +109,6 @@ extern uint8_t time_1s_counter;
 extern uint8_t read_ntc_temperature_value;
 
 
-
-
-
-
 extern bool is_doing_connet_wifi_f;
 extern uint16_t key_net_config_time;
 
@@ -122,16 +118,8 @@ extern uint8_t flash_f;
 
 extern uint16_t device_rest_time;
 
-
-
-
-
 extern bool fan_open_f;
 extern uint8_t fan_speed_level;
-
-
-
-
 
 extern volatile uint8_t beep_times;				  //次数
 extern volatile uint8_t beep_lenght;			  //响的长度 *100ms
@@ -194,7 +182,6 @@ extern uint8_t  fan_one_minute_cuonter;
 //time couter 
 extern uint8_t  time_set_hours_counter;
 
-extern bool  works_interval_f;
 
 extern uint8_t  soft_version ;
 

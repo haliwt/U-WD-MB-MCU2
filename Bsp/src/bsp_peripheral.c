@@ -155,7 +155,7 @@ void Beep(Beep_TypeDef music)
 **/
 void workd_interval_time_peripheral_handle(void)
 {
-	if(works_interval_f == false){
+	if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
 
 		if((ptc_heat_open_f== true)&& ptc_prohibit_off_f == 0)
 		{
@@ -253,7 +253,7 @@ void direct_compare_set_temp_value(void)
 	    ptc_prohibit_off_f = 0;
 		ptc_heat_open_f= 1;   // 立即open
 		//LED_PTC_ON();
-		if(works_interval_f == false)RELAY_ON();
+		if(cycle_timer_t.wr_rest_ten_minutes_flag == false)RELAY_ON();
 		 
 	}
 
@@ -272,7 +272,7 @@ void peripheral_hardware_handler(void)
 {
    if(gpro_t.g_power_flag==true){
 
-    switch(works_interval_f){
+    switch(cycle_timer_t.wr_rest_ten_minutes_flag){
 
 	case 0:
      

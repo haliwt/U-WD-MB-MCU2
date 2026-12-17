@@ -37,7 +37,7 @@ void fan_wind_speed_full(void)
 **/
 void Fan_Current_Det(void)
 {
-	if((gpro_t.g_power_flag)&&(fan_open_f) && works_interval_f == 0)
+	if((gpro_t.g_power_flag)&&(fan_open_f) && cycle_timer_t.wr_rest_ten_minutes_flag == false)
 	{
 		if(fan_current<_NO_FAN_LOAD_CURRENT){
 			fan_current_det_time++;
@@ -76,7 +76,7 @@ void Fan_Ctrl_Process(void)
 {
    
 	if(gpro_t.g_power_flag){
-	   if(works_interval_f == 0){
+	   if(cycle_timer_t.wr_rest_ten_minutes_flag == 0){
 	      	
 			fan_stop_interval_f = 0;
 			fan_one_minute_cuonter=0;
@@ -101,7 +101,7 @@ void Fan_Ctrl_Process(void)
 		
 		}
     }
-	else if(works_interval_f == 1){
+	else if(cycle_timer_t.wr_rest_ten_minutes_flag == 1){
        
 		if(fan_one_minute_cuonter < 61  && fan_stop_interval_f ==0){
 		    fan_wind_speed_full();
@@ -128,7 +128,7 @@ void wifiFan_Ctrl_Process(void)
 {
    
 	if(gpro_t.g_power_flag){
-	   if(works_interval_f == 0 ){
+	   if(cycle_timer_t.wr_rest_ten_minutes_flag == 0 ){
 	      	
 	     
 		if(fan_open_f==true){

@@ -538,14 +538,14 @@ void wifi_power_off_handler(void)
 		   else if(wifi_connected_success_f ==0 && counter > 1 && soft_version ==0){ //WT.EDIT 2026.02.27
 			  
 			   sw_flag = sw_flag ^ 0x01;
-			   if(sw_flag == 1){
-				   if(disp_second_f == 1){
+			   if(sw_flag == 1){ 
+				   if(disp_second_f == 1){ //new version display board is data be send
 				   	SendWifiData_olderCmd(0x1F,0x0);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
 				      tx_thread_sleep(2);//wait_timeout = tx_time_get()+ 10;//delay_ms(100);
 				   }
 			   }
 			   else{
-				   if(disp_second_f == 1){
+				   if(disp_second_f == 1){ // older version display board is notice be send.
 				   	SendWifiData_To_Data(0x1F,0x0);
 				      tx_thread_sleep(2);//wait_timeout = tx_time_get()+ 10;//delay_ms(100);
 				   	}

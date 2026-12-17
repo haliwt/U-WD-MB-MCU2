@@ -55,6 +55,9 @@
 #include "bsp_relay.h"
 #include "bsp_adc.h"
 #include "bsp_fan.h"
+#include "bsp_tim.h"
+#include "bsp_cycle_time.h"
+#include "bsp_version.h"
 
 //wifi
 #include "bsp_usart_wifi.h"

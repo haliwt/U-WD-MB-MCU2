@@ -112,7 +112,7 @@ void TIM6_Configuration(void)
     // Òç³öÊ±¼ä = ((63 + 1) * (4999 + 1)) / 64000000 = 5 ms, Ê= 200 Hz
     TIM_TimeBaseStructInit(&TIM_TimeBaseStructure);
     TIM_TimeBaseStructure.TIM_Prescaler = 63;//95;
-    TIM_TimeBaseStructure.TIM_Period = 9999;//
+    TIM_TimeBaseStructure.TIM_Period = 9999;// 10ms
     TIM_TimeBaseInit(TIM6, &TIM_TimeBaseStructure);
 
 	TIM_ClearFlag(TIM6, TIM_FLAG_Update);                   // Çå³ý¼ÆÊýÆ÷ÖÐ¶Ï±êÖ¾Î»  

@@ -380,7 +380,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			ptc_heat_open_f= true;
 			ptc_prohibit_off_f =0; // 
 
-			if(works_interval_f==0){//two hours have a rest ten minutes .
+			if(cycle_timer_t.wr_rest_ten_minutes_flag==0){//two hours have a rest ten minutes .
 					if(fan_warning_f  ==0 && ptc_high_temperature_f ==0){ //PTC warning flag
 
 					RELAY_ON();
@@ -411,7 +411,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			BEEP_ON();
 			
 			 plasma_open_f = true;
-			 if(works_interval_f==0){
+			 if(cycle_timer_t.wr_rest_ten_minutes_flag==0){
 				 PLASMA_ON(); ;
    
 			}
@@ -442,7 +442,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			 BEEP_ON();
 			ultra_sound_open_f =1;
    
-			if(works_interval_f==0){
+			if(cycle_timer_t.wr_rest_ten_minutes_flag==0){
 				 ultra_sound_on(20);//(159);
    
 			}
@@ -553,7 +553,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 	    if(pdata[3]==1){ // arrive  2 hours ,then have a rest 10 minutes.
 
-             works_interval_f=1;//works 2 hours .
+             cycle_timer_t.wr_rest_ten_minutes_flag=1;//works 2 hours .
 	         RELAY_OFF(); //ptc off;
 			 PLASMA_OFF() ; //plasma turn off.
              ultra_sound_off();
@@ -562,7 +562,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			
 		}
 		else if(pdata[3]==0){
-			  works_interval_f=false;//WT.EDIT 2026.01.26
+			  cycle_timer_t.wr_rest_ten_minutes_flag=false;//WT.EDIT 2026.01.26
 		
 			
 		      if(ptc_prohibit_off_f==false && ptc_heat_open_f == true){
@@ -605,7 +605,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 		
         if(pdata[3]== 0x01){ //ptc open 
 		   
-		   if(works_interval_f ==0 && ptc_prohibit_off_f==false){
+		   if(cycle_timer_t.wr_rest_ten_minutes_flag ==0 && ptc_prohibit_off_f==false){
 			     ptc_heat_open_f = true;
 			     ptc_onoff_default++;
                  RELAY_ON();
@@ -640,7 +640,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 	        ptc_heat_open_f = true;
 			ptc_prohibit_off_f = false;
-		    if(works_interval_f == false){
+		    if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
 		      RELAY_ON();
 		    }
 
@@ -672,7 +672,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 			       ptc_heat_open_f = true;
 			   	
-		          if(works_interval_f == false){
+		          if(cycle_timer_t.wr_rest_ten_minutes_flag == false){
 		            RELAY_ON();
 		           }
 			   	}
@@ -745,6 +745,13 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 		   #endif 
 
     break;
+
+	 case 0xF1:
+
+	    App_PrintVersion() ;
+		tx_thread_sleep(2);
+
+	 break;
    	}
 }
 

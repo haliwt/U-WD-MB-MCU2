@@ -11,7 +11,7 @@
 **/
 void Ultra_Sound_Ctrl(void)
 {
-	if(works_interval_f == false)
+	if(cycle_timer_t.wr_rest_ten_minutes_flag == false)
 	{
 		if(ultra_sound_open_f==true)
 		{

@@ -28,7 +28,7 @@ uint8_t Times1minute;
 uint16_t Times1minCnt;
 uint8_t Cacl_time_sec;
 
-volatile uint8_t time_5ms_f;
+
 
 uint8_t time_wifi_10ms_f;
 
@@ -72,10 +72,6 @@ uint8_t disp_second_f;
 
 uint8_t  key_pressed_set_temp_f;
 
-
-
-
-
 bool is_doing_connet_wifi_f;
 uint16_t key_net_config_time;
 
@@ -95,13 +91,6 @@ int8_t setting_timing_hour;
 //end
 //timer 
 uint8_t  time_set_hours_counter;
-
-//wroks time two hours
-
-bool  works_interval_f;
-
-
-
 bool fan_open_f;
 uint8_t fan_speed_level;
 
@@ -209,7 +198,7 @@ volatile uint8_t static beep_sound_f =0;
 **/
 void Clear_Ram(void)
 {
-    time_5ms_f = 0;
+   
 	
 
 	  gpro_t.time_400ms_f =0;
@@ -368,12 +357,14 @@ static void power_on_initial(void)
 	  sendData_Real_TimeHum(humidity,temperature);
 	  tx_thread_sleep(2);
       gon_t.on_step =1;
+	  
 	
 
    break;
 
    case 1:
    // dht11_read_temp_humidity_value();
+   CycleTimer_Init();
 	sendData_Real_TimeHum(humidity,temperature);
     tx_thread_sleep(2);
     gon_t.on_step =2;
@@ -415,6 +406,8 @@ void power_on_handler(void)
         if(gon_t.on_step  < 8){
 		  power_on_initial();
         }
+		else{
+		
 	 // ✨【新增：紧急事件拦截响应】✨
         // 如果按键任务设置完温度，将 g_pro.g_immediate_heat_f 置为 1
 
@@ -436,6 +429,7 @@ void power_on_handler(void)
 	
 		
 		  power_on_cycle_handler();
+		}
 
 }
 /************************************************************************************
@@ -627,7 +621,7 @@ static void handler_fan_adc(void)
 		  }
 	 }
    
-	  if( ptc_high_temperature_f == 0 && fan_warning_f ==0 && works_interval_f==0){
+	  if( ptc_high_temperature_f == 0 && fan_warning_f ==0 && cycle_timer_t.wr_rest_ten_minutes_flag==0){
             fan_counter =1;
 		    adc_fan_channel_get_value();
 		    AD_Filter();
@@ -639,7 +633,7 @@ static void handler_fan_adc(void)
 				  printf("fan_current  = %d \n\r",fan_current );
 				  printf("temperature = %d \n\r",read_ntc_temperature_value);
 			  #endif 
-           if(fan_current < FAN_THRESHOLD_ADC   &&  fan_warning_f == 0 && works_interval_f== false){
+           if(fan_current < FAN_THRESHOLD_ADC   &&  fan_warning_f == 0 && cycle_timer_t.wr_rest_ten_minutes_flag== false){
 		  	    
                  fan_error ++ ;
 				 #if 0
@@ -665,7 +659,7 @@ static void handler_fan_adc(void)
 	            }
 				 
 			}
-		    else if(fan_current  >= FAN_THRESHOLD_ADC    &&  fan_warning_f == false && works_interval_f==0){
+		    else if(fan_current  >= FAN_THRESHOLD_ADC    &&  fan_warning_f == false && cycle_timer_t.wr_rest_ten_minutes_flag==0){
 
 			   fan_error  =0;
 
@@ -910,12 +904,10 @@ static void power_off_handler(void)
 
 		case 3:
 
-		  
-			
-			   if(fan_one_f == 1  && fan_one_minute_cuonter>59){
-				     fan_one_f ++;
-	                 fan_stop();
-				 }
+		        if(fan_one_f == 1  && fan_one_minute_cuonter>59){
+				      fan_stop();
+					  fan_one_f ++;
+				}
 
 				 if(wifi_connected_success_f ==1 && times_counter < 3){
                      times_counter++ ;
@@ -1055,41 +1047,71 @@ void Countdown_timer_Handler(void)
 **/
 void works_run_two_hours_state(void)
 {
-    static uint8_t interval_10m_f = 0 ,interval_state=0; 
+    static bool interval_10m_f = 0 ,interval_state=0; 
 
-    switch(works_interval_f){
 
-	case 0:
-     
-      Plasma_Ctrl();
-      Ultra_Sound_Ctrl();
-	  Relay_Ctrl();
-	  fan_wind_speed_full();
+	if(soft_version==0){ //compatile older version software .DATA.2026-12-07
 
-	  fan_one_minute_cuonter = 0;
-	  
-	  interval_state=0; 
+       CycleTimer_Countdown_Works(&cycle_timer_t); 
 
-    break;
+	}
+	else{
 
-	case 1: //have a rest 10 minutes 
-	
-	   workd_interval_turn_off_handle();
-	
-	   if(interval_state==0 && fan_one_minute_cuonter < 61){
-             fan_wind_speed_full();
+	    switch(cycle_timer_t.wr_rest_ten_minutes_flag){
+
+		case 0:
+
+		  if(interval_10m_f== true){
+
+			  if(ptc_prohibit_off_f==false && ptc_heat_open_f == true){
+			  	       RELAY_ON();
+				
+	          }
+			  if(plasma_open_f== true)PLASMA_ON();
+			  if(ultra_sound_open_f==true) ultra_sound_on(20);
+			  if(wifi_connected_success_f == true){
+			    	wifiFan_Ctrl_Process();
+			  }
+			  else{
+				fan_wind_speed_full();
+	     
+			  }
+		      SendWifiData_Answer_Cmd(0x19,0); //WT.EDIT 2024.12.28
+              tx_thread_sleep(2);  
+
+			  interval_10m_f=false;
+
+		  }
+		  
+
+		  fan_one_minute_cuonter = 0;
+		  
+		  interval_state= false ; 
+
+	    break;
+
+		case 1: //have a rest 10 minutes 
 		
-	   }
-	   else if(fan_one_minute_cuonter > 61){
-	       interval_state++;
-           fan_stop();
-       }
-	 
+		   interval_10m_f = true;
+		   workd_interval_turn_off_handle();
+		
+		   if(interval_state== false  && fan_one_minute_cuonter < 61){
+	             fan_wind_speed_full();
+				  SendWifiData_Answer_Cmd(0x19,0x01); //WT.EDIT 2024.12.28
+                  tx_thread_sleep(2);
+			
+		   }
+		   else if(fan_one_minute_cuonter > 61){
+		       
+	           fan_stop();
+			   interval_state = true;
+	       }
+		 
 
-	break;
-	  
-    }
-
+		break;
+		  
+	    }
+	}
 }
 
 /**
@@ -1355,7 +1377,7 @@ void System_Status_PowerOn(void)
 
 	Cacl_time_sec = 0;
 
-	works_interval_f = 0 ; // device_rest_f = 0;		  // 退出休息模式
+	cycle_timer_t.wr_rest_ten_minutes_flag = 0 ; // device_rest_f = 0;		  // 退出休息模式
 	device_rest_time = 0;
 	is_doing_connet_wifi_f =0;
 
@@ -1394,7 +1416,7 @@ void System_Status_PowerOff(void)
 	Is_time_setting_f = 0;
 
 	Is_countdown_timer_f = 0;
-	works_interval_f =0;
+	cycle_timer_t.wr_rest_ten_minutes_flag =0;
 	gpro_t.time_base_1s_counter=0;// 重置工作时间累计
 
 

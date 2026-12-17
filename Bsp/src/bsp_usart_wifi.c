@@ -472,6 +472,157 @@ void Parse_Tencent_Data(void)
 
 		}
 }
+#endif 
+#if 0
+static void Reset_Mqtt_Link_Steps(void)
+{
+    wifi_connected_success_f  = 0;
+    dc_connect_net_step       = 0;
+    wifi_off_step             = 0;
+    wifi_run_step             = 0;
+    wifi_app_timer_power_on_f = 0;
+}
+
+void Parse_Tencent_Data(void)
+{
+    /* 静态副本，不占用线程栈空间 */
+    static char rx_copy[sizeof(wifi_t.rx_data_array)];
+    char *p = NULL;
+    uint16_t len = 0U;
+
+    if (rx_wifi_data_success != 1U)
+    {
+        return;
+    }
+
+    /* 临界区仅做快速拷贝与标志复位，缩短关中断时间 */
+    TX_INTERRUPT_SAVE_AREA
+
+     TX_DISABLE;   /* 关中断，状态存入局部保存区 *///__disable_irq();
+    len = wifi_t.rx_recoder_counter;
+    if (len >= sizeof(rx_copy))
+    {
+        len = (uint16_t)(sizeof(rx_copy) - 1U);
+    }
+    memcpy(rx_copy, (const void *)wifi_t.rx_data_array, len);
+    rx_copy[len] = '\0';
+    wifi_t.rx_recoder_counter = 0U;
+    rx_wifi_data_success = 0U;
+
+
+	TX_RESTORE;   /* 恢复此前中断状态 *///__enable_irq();
+
+    if (gpro_t.g_power_flag == false)
+    {
+        if (strstr(rx_copy, "\"sonic\":1"))
+        {
+            ultra_sound_open_f = 1;
+            wifi_app_timer_power_on_f = 1;
+            wifi_connected_success_f = 1;
+        }
+        else if (strstr(rx_copy, "\"sonic\":0"))
+        {
+            ultra_sound_open_f = 0;
+            wifi_app_timer_power_on_f = 1;
+            wifi_connected_success_f = 1;
+        }
+
+        if (strstr(rx_copy, "\"Anion\":1"))
+        {
+            plasma_open_f = 1;
+            wifi_app_timer_power_on_f = 1;
+            wifi_connected_success_f = 1;
+        }
+        else if (strstr(rx_copy, "\"Anion\":0"))
+        {
+            plasma_open_f = 0;
+            wifi_app_timer_power_on_f = 1;
+            wifi_connected_success_f = 1;
+        }
+
+        if (strstr(rx_copy, "\"ptc\":0"))
+        {
+            ptc_heat_open_f = 0;
+            ptc_prohibit_off_f = 1;
+            wifi_app_timer_power_on_f = 1;
+            wifi_connected_success_f = 1;
+        }
+        else if (strstr(rx_copy, "\"ptc\":1"))
+        {
+            ptc_heat_open_f = 1;
+            ptc_prohibit_off_f = 0;
+            wifi_app_timer_power_on_f = 1;
+            wifi_connected_success_f = 1;
+        }
+    }
+
+    if (strstr(rx_copy, "\"open\":0"))
+    {
+        wifi_t.wifi_rx_signal_f = OPEN_OFF_ITEM;
+    }
+    else if (strstr(rx_copy, "\"open\":1"))
+    {
+        wifi_t.wifi_rx_signal_f = OPEN_ON_ITEM;
+    }
+    else if (strstr(rx_copy, "\"ptc\":0") && gpro_t.g_power_flag == 1)
+    {
+        wifi_t.wifi_rx_signal_f = PTC_OFF_ITEM;
+    }
+    else if (strstr(rx_copy, "\"ptc\":1") && gpro_t.g_power_flag == 1)
+    {
+        wifi_t.wifi_rx_signal_f = PTC_ON_ITEM;
+    }
+    else if (strstr(rx_copy, "\"Anion\":0") && gpro_t.g_power_flag == 1)
+    {
+        plasma_open_f = 0;
+        wifi_t.wifi_rx_signal_f = ANION_OFF_ITEM;
+    }
+    else if (strstr(rx_copy, "\"Anion\":1") && gpro_t.g_power_flag == 1)
+    {
+        plasma_open_f = 1;
+        wifi_t.wifi_rx_signal_f = ANION_ON_ITEM;
+    }
+    else if (strstr(rx_copy, "\"sonic\":0") && gpro_t.g_power_flag == 1)
+    {
+        ultra_sound_open_f = 0;
+        wifi_t.wifi_rx_signal_f = SONIC_OFF_ITEM;
+    }
+    else if (strstr(rx_copy, "\"sonic\":1") && gpro_t.g_power_flag == 1)
+    {
+        ultra_sound_open_f = 1;
+        wifi_t.wifi_rx_signal_f = SONIC_ON_ITEM;
+    }
+    else if (strstr(rx_copy, "\"state\":1") && gpro_t.g_power_flag == 1)
+    {
+        AI_led_open_f = 1;
+        wifi_t.wifi_rx_signal_f = STATE_AI_MODEL_ITEM;
+    }
+    else if (strstr(rx_copy, "\"state\":2") && gpro_t.g_power_flag == 1)
+    {
+        AI_led_open_f = 0;
+        wifi_t.wifi_rx_signal_f = STATE_TIMER_MODEL_ITEM;
+    }
+    else if ((p = strstr(rx_copy, "\"find\":")) != NULL && gpro_t.g_power_flag == 1)
+    {
+        fan_speed_level = (uint8_t)atoi(p + 7);
+        wifi_t.wifi_rx_signal_f = FAN_ITEM;
+    }
+    else if ((p = strstr(rx_copy, "\"temperature\":")) != NULL && gpro_t.g_power_flag == 1)
+    {
+        setting_temperature = (uint8_t)atoi(p + 14);
+        wifi_t.wifi_rx_signal_f = TEMPERATURE_ITEM;
+    }
+    else if (strstr(rx_copy, "+TCMQTTRECONNECTING") != NULL ||
+             strstr(rx_copy, "+TCMQTTCONN:FAIL,202") != NULL ||
+             strstr(rx_copy, "+CME ERROR:208") != NULL)
+    {
+        Reset_Mqtt_Link_Steps();
+    }
+}
+
+
+
+
 #else 
 static void Clear_Tencent_Rx_Buf(void)
 {
@@ -634,7 +785,7 @@ static void evt_open_on(void)
 	   
 		gpro_t.g_power_flag = 1;
 		gon_t.on_step =0;
-        works_interval_f = 0;
+        cycle_timer_t.wr_rest_ten_minutes_flag = 0;
   
 
         if (disp_second_f == 1){
@@ -662,7 +813,7 @@ static void evt_open_off(void)
 		
         gpro_t.g_power_flag = 0;
 		gon_t.off_step = 0;
-		works_interval_f = 0;
+		cycle_timer_t.wr_rest_ten_minutes_flag = 0;
        // System_Status_PowerOff();
 
         if (disp_second_f == 1){
@@ -689,7 +840,7 @@ static void evt_ptc_on(void)
         ptc_heat_open_f= 1;
         ptc_prohibit_off_f = 0;
 
-        if(works_interval_f == false)RELAY_ON();
+        if(cycle_timer_t.wr_rest_ten_minutes_flag == false)RELAY_ON();
 
         key_input_temp_f = 1;
 
@@ -742,7 +893,7 @@ static void evt_anion_on(void)
 	
         plasma_open_f = 1;
 		
-		if(works_interval_f == false) PLASMA_ON();
+		if(cycle_timer_t.wr_rest_ten_minutes_flag == false) PLASMA_ON();
 
         if (disp_second_f == 1){
             SendWifiData_To_Cmd(0x03, 0x01);
