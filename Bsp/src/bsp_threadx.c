@@ -19,11 +19,6 @@
 /***********************************************************************************************************
 											函数声明
 ***********************************************************************************************************/
-//#define DEMO_BYTE_POOL_SIZE 4096
-
-//unsigned char free_memory[DEMO_BYTE_POOL_SIZE];
-
-
 
 #define STACK_SIZE_KEY  256//512//256//512//1792//3072//2048//1024//896//768
 #define STACK_SIZE_DECODER  256//512//512//256
@@ -36,23 +31,19 @@ static TX_THREAD s_key_thread;
 static TX_THREAD s_ui_thread; //thread_ui
 static TX_THREAD s_key_event_thread; //s-> static 
 /* 定义信号量 */
-TX_SEMAPHORE wifi_semaphore;
+//TX_SEMAPHORE wifi_semaphore;
 
 TX_EVENT_FLAGS_GROUP key_event;
 
 //TX_TIMER beep_timer;
+TX_QUEUE g_usart1_rx_queue;
+static ULONG g_usart1_queue_mem[QUEUE_DEPTH * TX_4_ULONG];
+
 	
 	
 
 /*队列*/
-//static TX_QUEUE uart1_rx_queue;
-//static uint8_t uart1_rx_queue_buffer[UART1_RX_BUF_SIZE * sizeof(uint8_t)];
 
-
-///static UCHAR s_decoder_stack[STACK_SIZE_DECODER];
-///static UCHAR s_key_stack[STACK_SIZE_KEY];
-///static UCHAR s_ui_stack[STACK_SIZE_UI];
-//static UCHAR stack_event_pro[STACK_SIZE_EVENT];
 
 __attribute__((aligned(8))) static UCHAR s_ui_stack[STACK_SIZE_UI];
 __attribute__((aligned(8))) static UCHAR s_decoder_stack[STACK_SIZE_DECODER];
@@ -112,7 +103,13 @@ void tx_application_define(void *first_unused_memory)
 
 
     /* 创建信号量 */
-       tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+       //tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+
+	tx_queue_create(&g_usart1_rx_queue, 		 	// 队列控制块指针
+					 "USART1 RX Queue",		   		// 队列名称（调试可见）
+					 TX_4_ULONG,				   	// 单条消息大小：4 个 ULONG（16 字节）
+					 (VOID *)g_usart1_queue_mem, 	// 队列存储区首地址（ULONG 数组天然 4 字节对齐）
+					 sizeof(g_usart1_queue_mem)); 	// 队列存储区总字节数（128 字节）
 
 	   tx_event_flags_create(&key_event, "key_event");
 	   
@@ -166,14 +163,6 @@ void tx_application_define(void *first_unused_memory)
                        TX_NO_TIME_SLICE,            /* 不开启时间片 */
                        TX_AUTO_START);              /* 创建后立即启动 */
 
-	    /* 创建一个 20ms 周期的软件定时器 */
-//		tx_timer_create(&beep_timer,				   /* 定时器控制块 */
-//						"20msTimer",			   /* 名字 */
-//						my_timer_callback,		   /* 回调函数 */
-//						0,						   /* 回调参数 */
-//						2, 					   /* initial_ticks：首次延迟 20 ticks */
-//						2, 					   /* reschedule_ticks：周期 20 ticks */
-//						TX_AUTO_ACTIVATE);		   /* 自动启动 */
 	
 
 }
