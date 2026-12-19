@@ -412,7 +412,7 @@ void Parse_Tencent_Data(void)
         if((p1 = strstr((const char *)wifi_t.rx_data_array, "\"temperature\":")) != NULL && gpro_t.g_power_flag == 1){
 	 
 
-       setting_temperature =  atoi(p1 + 14);
+       gpro_t.setting_temperature =  atoi(p1 + 14);
 	
 	 
 
@@ -609,7 +609,7 @@ void Parse_Tencent_Data(void)
     }
     else if ((p = strstr(rx_copy, "\"temperature\":")) != NULL && gpro_t.g_power_flag == 1)
     {
-        setting_temperature = (uint8_t)atoi(p + 14);
+        gpro_t.setting_temperature = (uint8_t)atoi(p + 14);
         wifi_t.wifi_rx_signal_f = TEMPERATURE_ITEM;
     }
     else if (strstr(rx_copy, "+TCMQTTRECONNECTING") != NULL ||
@@ -752,7 +752,7 @@ void Parse_Tencent_Data(void)
     }
     else if ((p = strstr(buf, "\"temperature\":")) != NULL && gpro_t.g_power_flag == 1U)
     {
-        setting_temperature = (uint8_t)atoi(p + 14);
+        gpro_t.setting_temperature = (uint8_t)atoi(p + 14);
         wifi_t.wifi_rx_signal_f = TEMPERATURE_ITEM;
     }
     else if (strstr(buf, "+TCMQTTRECONNECTING") != NULL ||
@@ -835,7 +835,7 @@ static void evt_ptc_on(void)
     if (gpro_t.g_power_flag == 1)
     {
         BEEP_ON();
-		if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+		if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 		
         ptc_heat_open_f= 1;
         ptc_prohibit_off_f = 0;
@@ -862,7 +862,7 @@ static void evt_ptc_off(void)
     {
         BEEP_ON();
 
-	   if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	   if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
         ptc_heat_open_f= 0;
         ptc_prohibit_off_f = 1;
 
@@ -888,7 +888,7 @@ static void evt_anion_on(void)
     if (gpro_t.g_power_flag == 1)
     {
         BEEP_ON();
-	if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 
 	
         plasma_open_f = 1;
@@ -916,7 +916,7 @@ static void evt_anion_off(void)
     {
         BEEP_ON();
 
-	   if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	   if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 	   
         plasma_open_f = 0;
 
@@ -940,7 +940,7 @@ static void evt_sonic_on(void)
     {
         BEEP_ON();
 
-       if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+       if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 		
         ultra_sound_open_f = 1;
 
@@ -964,7 +964,7 @@ static void evt_sonic_off(void)
     {
         BEEP_ON();
 
-	  if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	  if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 
 		
         ultra_sound_open_f = 0;
@@ -995,7 +995,7 @@ static void evt_timer_mode(void)
     {
         BEEP_ON();
 		
-	  if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	  if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 	  
         AI_led_open_f = 0;
 
@@ -1022,7 +1022,7 @@ static void evt_ai_mode(void)
  
 	if (gpro_t.g_power_flag == 1)
     {
-       if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+       if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 
 	   
         key_mode_short_handler();
@@ -1047,7 +1047,7 @@ static void evt_temperature(void)
     {
         BEEP_ON();
 
-	    if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	    if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 
         ptc_prohibit_off_f = 0;
         key_input_temp_f = 4;
@@ -1055,20 +1055,20 @@ static void evt_temperature(void)
 
         if (disp_second_f == 1){
            
-			SendWifiData_To_Data(0x2A, setting_temperature);
+			SendWifiData_To_Data(0x2A, gpro_t.setting_temperature);
 			tx_thread_sleep(2);
 
-			if(soft_version==0){// compatible older version software.DATA.2026-11-25
+			if(gpro_t.soft_version==0){// compatible older version software.DATA.2026-11-25
 
-			    SendWifiData_To_Data(0x3A, setting_temperature);
+			    SendWifiData_To_Data(0x3A, gpro_t.setting_temperature);
 				tx_thread_sleep(2);
 			}
 		  
         }
-        //TM1639_Display_Temperature(setting_temperature);
+        //TM1639_Display_Temperature(gpro_t.setting_temperature);
         direct_compare_set_temp_value();
 
-        MqttData_Publis_SetTemp(setting_temperature);
+        MqttData_Publis_SetTemp(gpro_t.setting_temperature);
 		
 		if(ptc_heat_open_f==1){//WT.EDIT 2026-07-03
 			MqttData_Publish_SetPtc(1);
@@ -1089,7 +1089,7 @@ static void evt_fan(void)
     {
         BEEP_ON();
 
-	    if(ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
+	    if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1) return ;
 		SendWifiData_To_PanelWindSpeed(fan_speed_level); //EDIT.2026-11-26 Compatible older version 
 		tx_thread_sleep(3);
 		wifiFan_Ctrl_Process();
@@ -1293,6 +1293,9 @@ void automatic_network_reconnection(void)
 ********************************************************************************/
 void check_wifi_connect_net_state(void)
 {
+
+  uint8_t  mqtt_status;
+
    if(gpro_t.get_rx_beijing_time_enable==1 || gpro_t.get_rx_beijing_time_enable==2) return;
 	
    if(wifi_check_net_f ==2){

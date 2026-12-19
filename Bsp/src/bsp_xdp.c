@@ -28,10 +28,7 @@ typedef void (*Usart1RxCallback)(uint8_t data);
 
 static Usart1RxCallback usart1_rx_cb = NULL;  //定义一个全局静态函数指针
 
-//static void usart1_invoke_callback(uint8_t data);
 
-
-//static void usart1_isr_callback_handler(uint8_t data);
 static void parse_recieve_copy_data(uint8_t *pddata);
 
 
@@ -68,57 +65,9 @@ void callback_register_usart1_rx(void)
 }
 
 
-
-
 volatile uint8_t rx_state;
 
-
-
-typedef enum{
-
-  open =1,
-  close =2,
-  no_change =0  
-
-}atcion_state_e;
-
-
-
-typedef enum {
-    UART_STATE_WAIT_HEADER = 0,
-    UART_STATE_NUM=1,
-    UART_STATE_CMD_NOTICE=2,
-    UART_STATE_EXEC_CMD_OR_LEN=3,
-    UART_STATE_FRAME_END=4,
-    UART_STATE_BCC_CHECK,
-    UART_STATE_OLDER_BCC_CHECK,
-    UART_STATE_DATA_LEN,
-    UART_STATE_DATA,
-    UART_STATE_DATA_END,
-    UART_STATE_DATA_BCC
-} uart_parse_state_t;
-
-typedef enum{
-
-    power_on_off=1,
-    ptc_on_off=2,
-    plasma_on_off=3,
-    ultrasonic_on_off=4,
-    wifi_link=5,
-    buzzer_sound_s=6,
-    ai_mode=7,
-    temp_high_warning=8,
-    fan_warning_s=9,
-    fan_on_off = 0x0B,
-
-     //notice no sound 
-    ack_power_on_off = 0x10,
-    ack_ptc_on_off = 0x12,
-    ack_plasma_on_ff= 0x13,
-    ack_ultrasonic_on_off = 0x14,
-}signal_parase_t;
-
-
+#if 0
 typedef struct Msg
 {
     
@@ -147,11 +96,13 @@ uint8_t inputBuf[1];
 
 
 
-static void usart1_protocol_state_machine(uint8_t *pdata);
+//static void usart1_protocol_state_machine(uint8_t *pdata);
 
 volatile uint8_t rx_usart1_data_counter=0;
 
 uint8_t parse_exit_flag,parse_decoder_flag;
+
+#endif 
 /********************************************************************************
 	**
 	*Function Name:void usart1_isr_callback_handler(void)
@@ -160,6 +111,7 @@ uint8_t parse_exit_flag,parse_decoder_flag;
 	*Return Ref:NO
 	*
 *******************************************************************************/
+#if 0
 void usart1_isr_callback_handler(uint8_t data)
 {
    
@@ -266,6 +218,80 @@ void usart1_isr_callback_handler(uint8_t data)
 	 }
 
 }
+#else 
+void usart1_isr_callback_handler(uint8_t data)
+{
+    static uint8_t rx_state = 0;
+    static UartRxFrame_t rx_frame;
+
+    switch (rx_state)
+    {
+        case 0:
+            if (data == FRAME_HEADER) {
+                rx_frame.len = 0;
+                rx_frame.data[rx_frame.len] = data;
+			    rx_state = 1;
+            }
+            break;
+
+        case 1:
+			rx_frame.len++;
+            /* 防止异常干扰导致数组越界 */
+            if (rx_frame.len >= FRAME_MAX_LEN) {
+                rx_state = 0;
+                break;
+            }
+            rx_frame.data[rx_frame.len] = data;
+
+            if (data == FRAME_COPY_NUM && rx_frame.len == 2){ // 对应原 tx_counter_nums == 2
+                rx_state = 3;
+            } else if (data == FRAME_END_BYTE && rx_frame.len > 4){ // 对应原 tx_counter_nums > 4
+                rx_state = 2;
+            }
+            break;
+
+        case 2: // 接收普通帧的最后一个字节（BCC校验码）
+            rx_frame.len ++;
+            if (rx_frame.len < FRAME_MAX_LEN) {
+                rx_frame.data[rx_frame.len] = data; // 存入 BCC
+                rx_frame.is_copy_cmd = 0;
+                /* 中断中必须使用 TX_NO_WAIT，队列满则丢弃当前帧，绝不阻塞 */
+                tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
+            }
+            rx_state = 0;
+            break;
+
+        case 3: // copy cmd
+            rx_frame.len ++;
+            if (rx_frame.len >= FRAME_MAX_LEN) {
+                rx_state = 0;
+                break;
+            }
+            rx_frame.data[rx_frame.len] = data;
+
+            if (data == FRAME_END_BYTE && rx_frame.len > 4) {
+                rx_state = 4;
+            }
+            break;
+
+        case 4: // 接收 copy cmd 的最后一个字节（BCC校验码）
+            rx_frame.len ++;
+            if (rx_frame.len < FRAME_MAX_LEN) {
+                rx_frame.data[rx_frame.len] = data; // 存入 BCC
+                rx_frame.is_copy_cmd = 1;
+                tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
+            }
+            rx_state = 0;
+            break;
+
+        default:
+            rx_state = 0;
+            break;
+    }
+}
+
+
+#endif 
 
 /********************************************************************************
 	**
@@ -275,7 +301,7 @@ void usart1_isr_callback_handler(uint8_t data)
 	*Return Ref:NO
 	*
 *******************************************************************************/
-static void usart1_protocol_state_machine(uint8_t *pdata)
+void usart1_protocol_state_machine(uint8_t *pdata)
 {
 
    static uint8_t ptc_set_wifi = 0xff;
@@ -285,22 +311,21 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
    break;
 
-   case power_on_off: 
+   case 0x01: 
 
          
         if(pdata[3] == 0x01){ //open
                 
-		        gon_t.on_step=0;
-				
-		        BEEP_ON();//buzzer_sound_fun();
-		        gpro_t.external_display_flag = true;
-	            SendWifiData_Answer_Cmd(0x01,0x01);
-	            tx_thread_sleep(2);//10ms *2 
-				 gpro_t.g_power_flag  = true;//gpro_t.gpower_on = power_on;
-				  fan_wind_speed_full();//fan_full_run();//WT.EDIT 2026.01.26
-				   PLASMA_ON();
-                   ultra_sound_on(20);
-                   RELAY_ON();
+	        gon_t.on_step=0;
+	        BEEP_ON();//buzzer_sound_fun();
+	        gpro_t.external_display_flag = true;
+	        SendWifiData_Answer_Cmd(0x01,0x01);
+	        tx_thread_sleep(2);//10ms *2 
+			gpro_t.g_power_flag  = true;//gpro_t.gpower_on = power_on;
+			fan_wind_speed_full();//fan_full_run();//WT.EDIT 2026.01.26
+			PLASMA_ON();
+	        ultra_sound_on(20);
+	        RELAY_ON();
 
 
 	    }
@@ -318,7 +343,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
               SendWifiData_Answer_Cmd(0x01,0x0); //power off .
               tx_thread_sleep(2); 
 			  SendWifiData_Answer_Cmd(0x01,0x02); //compatible older version 
-	           tx_thread_sleep(2);
+	          tx_thread_sleep(2);
            
 		}
       
@@ -364,7 +389,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 	              SendWifiData_Answer_Cmd(0x01,0x0); //power off .
 	              tx_thread_sleep(2); 
 				  SendWifiData_Answer_Cmd(0x01,0x02); //compatible older version 
-		           tx_thread_sleep(2);
+		          tx_thread_sleep(2);
             }
 	
          }
@@ -372,7 +397,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 	 
 
-	  case ptc_on_off: //PTC key of command .
+	  case 0x02: //PTC key of command .
 
        if(pdata[3] == 0x01 ){//phone_cmd_power
 
@@ -381,7 +406,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 			ptc_prohibit_off_f =0; // 
 
 			if(cycle_timer_t.wr_rest_ten_minutes_flag==0){//two hours have a rest ten minutes .
-					if(fan_warning_f  ==0 && ptc_high_temperature_f ==0){ //PTC warning flag
+					if(fan_warning_f  ==0 && gpro_t.ptc_high_temperature_f ==0){ //PTC warning flag
 
 					RELAY_ON();
 				}
@@ -404,7 +429,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
       break;
 
 	  
-     case plasma_on_off: //PLASMA ACTIVE OPEN OR CLOSE
+     case 0x03: //PLASMA ACTIVE OPEN OR CLOSE
    
 		  if(pdata[3]== 0x01){
 			 
@@ -466,7 +491,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
     break;
 
 	
-     case  wifi_link: // link wifi command
+     case  0x05: // link wifi command
 
        if(pdata[3] == 0x01){  // link wifi 
         
@@ -485,7 +510,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
      break;
 
-	  case buzzer_sound_s: //buzzer sound command 
+	  case 0x06: //buzzer sound command 
           if(pdata[3] == 0x01)BEEP_ON();
 		 
      break;
@@ -553,7 +578,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 	    if(pdata[3]==1){ // arrive  2 hours ,then have a rest 10 minutes.
 
-             cycle_timer_t.wr_rest_ten_minutes_flag=1;//works 2 hours .
+             cycle_timer_t.wr_rest_ten_minutes_flag= true;//works 2 hours .
 	         RELAY_OFF(); //ptc off;
 			 PLASMA_OFF() ; //plasma turn off.
              ultra_sound_off();
@@ -663,12 +688,12 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 		   if(pdata[4]==0x01 && gpro_t.g_power_flag == true){//pdata[4] :表示数据的长度。
 
 		      
-			    setting_temperature = pdata[5] ;
+			    gpro_t.setting_temperature = pdata[5] ;
 
 		        gpro_t.temp_value_to_wifi_flag = true;
 			    ptc_prohibit_off_f = false;
 
-			   if(setting_temperature > temperature){
+			   if(gpro_t.setting_temperature > temperature){
 
 			       ptc_heat_open_f = true;
 			   	
@@ -686,7 +711,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
                   gpro_t.external_display_flag = true;
 	              gpro_t.g_power_flag  = true;//gpro_t.gpower_on = power_on;
 
-				  setting_temperature = pdata[5] ;
+				  gpro_t.setting_temperature = pdata[5] ;
 				  
 				  fan_wind_speed_full();//fan_full_run();//WT.EDIT 2026.01.26
 
@@ -694,7 +719,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 				   PLASMA_ON();//PLASMA_ON();;
                    ultra_sound_on(20);//(159); //ultra_sound_on(uint16_t us_duty);   //ultra_sound_on(40);   //ultrasnoic ON 
 
-				   if(setting_temperature > temperature){
+				   if(gpro_t.setting_temperature > temperature){
                   
 				       RELAY_ON();
                    }
@@ -734,12 +759,12 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 
 	 case 0xF0: //software version difference older and new sotfware 
       
-            soft_version = pdata[3];
+            gpro_t.soft_version = pdata[3];
 	 
 		   #if DEBUG_ENABLE
 
 
-               printf("soft_version = %d \r\n",soft_version);
+               printf("gpro_t.soft_version = %d \r\n",gpro_t.soft_version);
 		   
 
 		   #endif 
@@ -755,14 +780,6 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
    	}
 }
 
-//	case 0xFF: //copy comand or notice or data.
-
-//	     //  parse_recieve_copy_data(pdata) ;
-
-//	break;
-
-	//}
- // }
 
 /**********************************************************************
 	*
@@ -772,7 +789,7 @@ static void usart1_protocol_state_machine(uint8_t *pdata)
 	*Return Ref:NO
 	*
 **********************************************************************/
-static void parse_recieve_copy_data(uint8_t *pddata)
+void parse_recieve_copy_data(uint8_t *pddata)
 {
 
     switch(pddata[3]){
@@ -816,7 +833,8 @@ static void parse_recieve_copy_data(uint8_t *pddata)
 **/
 void decoder_handler(void)
 {
-   // gpro_t.decoder_success_flag=0;
+   #if 0
+ // gpro_t.decoder_success_flag=0;
 	check_bcc_code = bcc_check(gl_tMsg.usData,gl_tMsg.rx_total_numbers);
 	if(check_bcc_code == gl_tMsg.bcc_check_code && gl_tMsg.decoder_copy_cmd_flag == false){
 		usart1_protocol_state_machine(gl_tMsg.usData);
@@ -826,6 +844,7 @@ void decoder_handler(void)
 	     parse_recieve_copy_data(gl_tMsg.usData) ;
 
 	}
+	#endif 
 }
 
 

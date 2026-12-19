@@ -28,7 +28,7 @@ static void smartphone_timer_power_on_handler(void);
 void wifi_auto_detected_link_state(void)
 {
 
-   if(ptc_high_temperature_f == true || fan_warning_f ==true || is_doing_connet_wifi_f == true) return ;
+   if(gpro_t.ptc_high_temperature_f == true || fan_warning_f ==true || is_doing_connet_wifi_f == true) return ;
    
 
 	if(is_doing_connet_wifi_f==0  && wifi_connected_success_f==0){
@@ -303,9 +303,6 @@ void wifi_power_on_handler(void)
 	 case 1:
 	 	if(wifi_app_timer_power_on_f ==1){
 
-	       //setting_temperature=40;
-           
-          // MqttData_Publis_SetTemp(setting_temperature);
 	       wifi_run_step =2;
 
 
@@ -357,9 +354,9 @@ void wifi_power_on_handler(void)
 	 case 4:
 	 	
 		 if(wifi_app_timer_power_on_f == 1 && gpro_t.g_power_flag ==1 ){   
-            setting_temperature=40;
+            gpro_t.setting_temperature=40;
            
-            MqttData_Publis_SetTemp(setting_temperature);
+            MqttData_Publis_SetTemp(gpro_t.setting_temperature);
 			wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);//delay_ms(100);
 			    
 		    wifi_app_timer_power_on_f++;
@@ -518,7 +515,7 @@ void wifi_power_off_handler(void)
 		 case 4:
 				
 			
-			if(wifi_connected_success_f ==1	&& soft_version == 0){ //WT.EDIT 2026.02.27
+			if(wifi_connected_success_f ==1	&& gpro_t.soft_version == 0){ //WT.EDIT 2026.02.27
 	
 			   sw_flag = sw_flag ^ 0x01;
 			   if(sw_flag == 1){
@@ -535,7 +532,7 @@ void wifi_power_off_handler(void)
 			   }
 	
 		   }
-		   else if(wifi_connected_success_f ==0 && counter > 1 && soft_version ==0){ //WT.EDIT 2026.02.27
+		   else if(wifi_connected_success_f ==0 && counter > 1 && gpro_t.soft_version ==0){ //WT.EDIT 2026.02.27
 			  
 			   sw_flag = sw_flag ^ 0x01;
 			   if(sw_flag == 1){ 

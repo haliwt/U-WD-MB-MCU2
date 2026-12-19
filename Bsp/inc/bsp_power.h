@@ -45,6 +45,13 @@ extern "C" {
 #define BEEP_LENGTH_DEFAULT 49		//4*100ms
 #define NON_BEEP_LENGTH_DEFAULT 49	//4*100ms 
 
+
+#define DEBUG_FLAG    				0
+
+#define DEBUG_WORKS_TIME     		4
+
+
+
 typedef enum {BEEP_ONCE,BEEP_TWO,BEEP_THREE,BEEP_1SECONDS,BEEP_TIME_OVER}Beep_TypeDef;
 
 
@@ -61,9 +68,8 @@ extern uint8_t Cacl_time_sec;
 
 
 extern uint8_t disp_second_f ;
-extern bool ptc_high_temperature_f;
 
-extern uint16_t ptc_adc_numbers;
+
 
 //WIFI TIMER
 extern uint8_t time_wifi_10ms_f;
@@ -74,8 +80,8 @@ extern uint16_t ad_ptc_value[1];
 extern uint16_t fan_current;
 extern uint16_t ptc_current;
 
-extern uint16_t current_temperature;
-extern uint16_t setting_temperature;
+
+
 extern uint16_t disp_temperature;
 extern uint16_t disp_timing_time;
 extern uint16_t disp_humidity;
@@ -91,7 +97,7 @@ extern bool plasma_open_f;
 
 extern uint16_t timing_is_reach_disptime;
 /*countdown timer  */
-extern int8_t setting_timing_hour;
+
 extern int8_t setting_timing_second;
 extern int8_t timing_min_cnt;
 extern uint8_t real_hours_counter;
@@ -116,7 +122,7 @@ extern uint16_t key_net_config_time;
 extern uint8_t flash_f;
 
 
-extern uint16_t device_rest_time;
+
 
 extern bool fan_open_f;
 extern uint8_t fan_speed_level;
@@ -127,7 +133,7 @@ extern volatile uint8_t non_beep_length;		//º‰∏Ù ±º‰
 extern uint16_t beep_interval_time;
 
 //
-extern uint8_t soft_version;
+
 
 
 extern uint8_t temperature;
@@ -169,7 +175,7 @@ extern  uint8_t   wifi_check_net_f;
 extern  uint8_t dc_connect_net_step	;
 volatile extern  bool  rx_wifi_data_success;
 volatile extern  uint8_t   rx_wifi_data_counter;
-extern  uint8_t  mqtt_status;
+
 extern  uint8_t  time_autolink_counter;
 extern  uint8_t  key_pressed_set_temp_f; //WT.EDIT 2026-05-16
 
@@ -177,13 +183,13 @@ extern  uint8_t  key_pressed_set_temp_f; //WT.EDIT 2026-05-16
 /*end*/
 
 //fan
-extern uint8_t  fan_one_minute_cuonter;
+
 
 //time couter 
 extern uint8_t  time_set_hours_counter;
 
 
-extern uint8_t  soft_version ;
+extern uint8_t  gpro_t.soft_version ;
 
 
 //wifi end 
@@ -203,7 +209,6 @@ typedef struct  _power_state{
 extern power_state gon_t;
 
 
-void Clear_Ram(void);
 
 
 
@@ -211,7 +216,8 @@ void Clear_Ram(void);
 
 
 
-void Countdown_timer_Handler(void);
+
+
 
 
 

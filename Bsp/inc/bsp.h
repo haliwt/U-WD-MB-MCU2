@@ -89,12 +89,16 @@ typedef struct _main_ref{
  bool  app_open_ptc_flag;
  bool  g_answer_power_flag ;
  bool  key_inc_or_dec_f;
+ bool  ptc_high_temperature_f;
 
  uint8_t get_rx_beijing_time_enable;
  bool temp_value_to_wifi_flag;
  bool beijing_time_flag;
  bool set_temp_flag ;
  uint8_t send_cmd_0x09_waiting_ack ;
+ uint8_t setting_temperature;
+ int8_t  setting_timing_hour;
+ uint8_t soft_version;
 
 
 
@@ -119,6 +123,7 @@ typedef struct _main_ref{
  volatile uint8_t  gTimer_get_beijing_counter;
 
  volatile uint8_t  gTimer_cmd_ack ;
+ volatile uint8_t  gTimer_fan_one_minute_cuonter;
 
 
 

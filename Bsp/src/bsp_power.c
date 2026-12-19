@@ -39,8 +39,8 @@ uint16_t ptc_current;
 
 
 
-uint16_t current_temperature;
-uint16_t setting_temperature;
+
+
 uint16_t disp_temperature;
 uint16_t disp_timing_time;
 uint16_t disp_humidity;
@@ -76,17 +76,17 @@ bool is_doing_connet_wifi_f;
 uint16_t key_net_config_time;
 
 
-uint8_t flash_f;
 
 
-uint16_t device_rest_time;
+
+
 
 //countdown timer 
 int8_t timing_min_cnt;
 int8_t setting_timing_second;
 uint8_t real_hours_counter;
 int8_t temporary_timer_hours;
-int8_t setting_timing_hour;
+
 
 //end
 //timer 
@@ -104,19 +104,20 @@ uint16_t beep_interval_time;
 uint8_t temperature;
 uint8_t humidity;
 
-uint8_t  soft_version ;
 
 
 
-//peripheral ref
 
+//fan ref
 
 uint16_t fan_current_det_time;
 bool fan_warning_f;
+uint8_t flash_f;
+
 
 uint8_t disp_switch_temp_humi;
 //
-uint8_t soft_version;
+
 
 //wifi 
 
@@ -145,48 +146,15 @@ uint8_t  time_autolink_counter;
 
 uint8_t dc_connect_net_step	;
 
-
-uint8_t  mqtt_status;
-
-
 //fan
-uint8_t  fan_one_minute_cuonter;
+
 uint8_t  time_10ms_f;
-uint16_t ptc_adc_numbers;
-
-
 
 
 
 uint8_t key_be_pressed_inc_or_dec_f;
 uint8_t disp_set_hours_time_f;
 uint8_t key_input_temp_f;
-
-bool ptc_high_temperature_f ;
-
-
-
-
-//uint8_t com_data_temp[8];
-//uint8_t com_data_buf[16];
-
-
-
-
-
-uint8_t counter;
-uint8_t power_Led_switch;	
-
-volatile uint16_t i;
-volatile uint16_t bw_i=0;
-volatile uint16_t sw_i=0;
-volatile uint16_t gw_i=0;
-volatile uint16_t disp_timing_time_temp;
-volatile uint16_t timing_diff_value_hour;
-volatile uint16_t timing_diff_value_min;
-
-
-volatile uint8_t static beep_sound_f =0;
 
 
 
@@ -196,67 +164,7 @@ volatile uint8_t static beep_sound_f =0;
   * @param: 
   *
 **/
-void Clear_Ram(void)
-{
-   
-	
 
-	  gpro_t.time_400ms_f =0;
-	  gpro_t.time_500ms_f =0;
-	  gpro_t.time_1s_f = 0;
-
-	
-
-	  Times10msCnt = 0;
-
-	  Times1minute = 0;
-	  Times1minCnt = 0;
-	  Cacl_time_sec = 0;
-	
-	
-	
-	  key_worked_f = 0;
-	 
-	  key_data = 0;
-	  key_time = 0;
-	
-	  gpro_t.g_power_flag = 0;
-		
-		
-		device_rest_time = 0;
-		
-		fan_speed_level = 100;
-		fan_open_f = 0;
-	
-		
-		AI_led_open_f = 0;
-		ptc_heat_open_f= 0;
-		first_temp_compare_f=0;
-		ultra_sound_open_f = 0;
-		plasma_open_f = 0;
-	
-		
-		timing_is_reach_disptime = 0;
-		
-		Is_time_setting_f = 0;
-	
-		Is_countdown_timer_f = 0;
-		
-	
-		flash_f = 0;
-	
-		
-		timing_min_cnt = 0;
-		
-		fan_warning_f = 0;
-		fan_current_det_time = 0;
-		
-		disp_switch_temp_humi = 0;
-		beep_interval_time = 0;
-		//wifi 
-		wifi_linking_tencent_f=0;
-		
-}
 
 
 // 根据 ThreadX 配置定义：1秒 = 100个tick，即 1 tick = 10ms
@@ -353,7 +261,7 @@ static void power_on_initial(void)
       
       System_Status_PowerOn() ;
 	  dht11_read_temp_humidity_value();
-	  //display_digital_3_numbers();
+
 	  sendData_Real_TimeHum(humidity,temperature);
 	  tx_thread_sleep(2);
       gon_t.on_step =1;
@@ -412,12 +320,12 @@ void power_on_handler(void)
         // 如果按键任务设置完温度，将 g_pro.g_immediate_heat_f 置为 1
 
 		 
-         if(time_10ms_f ==1 &&  ptc_high_temperature_f == 0 && fan_warning_f ==0 && gpro_t.key_inc_or_dec_f == true){
+         if(time_10ms_f ==1 &&  gpro_t.ptc_high_temperature_f == 0 && fan_warning_f ==0 && gpro_t.key_inc_or_dec_f == true){
 		    time_10ms_f=0;
             gpro_t.key_inc_or_dec_f = false;
 		    disp_key_input_handler();
 
-			if(gpro_t.set_temp_flag == true && ptc_high_temperature_f == 0 && fan_warning_f ==0)
+			if(gpro_t.set_temp_flag == true && gpro_t.ptc_high_temperature_f == 0 && fan_warning_f ==0)
 	        {
 	            // 立即清除触发标志，防止重复执行
 	            gpro_t.set_temp_flag= false ;
@@ -486,12 +394,12 @@ static void handler_wifi_update_data(void)
 {
 
   static uint8_t default_tem_value = 0xff ;
-   if(wifi_connected_success_f==1 && ptc_high_temperature_f == false && fan_warning_f ==false){
+   if(wifi_connected_success_f==1 && gpro_t.ptc_high_temperature_f == false && fan_warning_f ==false){
    	      if(gpro_t.temp_value_to_wifi_flag == true){
 			   	gpro_t.temp_value_to_wifi_flag = false;
-				if(default_tem_value != setting_temperature){
-				  default_tem_value = setting_temperature;
-				  MqttData_Publis_SetTemp(setting_temperature);
+				if(default_tem_value != gpro_t.setting_temperature){
+				  default_tem_value = gpro_t.setting_temperature;
+				  MqttData_Publis_SetTemp(gpro_t.setting_temperature);
 
 				}
 					   
@@ -511,7 +419,7 @@ static void handler_wifi_update_data(void)
 static void handler_works_hours(void)
 {
    
-	if( ptc_high_temperature_f == 1 ||  fan_warning_f ==1) return ;
+	if(gpro_t.ptc_high_temperature_f == 1 ||  fan_warning_f ==1) return ;
 	
 	 
 	  works_run_two_hours_state();
@@ -621,7 +529,7 @@ static void handler_fan_adc(void)
 		  }
 	 }
    
-	  if( ptc_high_temperature_f == 0 && fan_warning_f ==0 && cycle_timer_t.wr_rest_ten_minutes_flag==0){
+	  if( gpro_t.ptc_high_temperature_f == 0 && fan_warning_f ==0 && cycle_timer_t.wr_rest_ten_minutes_flag==0){
             fan_counter =1;
 		    adc_fan_channel_get_value();
 		    AD_Filter();
@@ -699,7 +607,7 @@ static void handler_wifi_update_temp_humidity(void)
 **/
 static void handler_read_dht11(void)
 {
-     if( ptc_high_temperature_f == true || fan_warning_f == true) return ;
+     if( gpro_t.ptc_high_temperature_f == true || fan_warning_f == true) return ;
 	 
     //display_temperature_humidigy_handler(); //S01 or S02 be used tu this item
 }
@@ -714,7 +622,7 @@ static void handler_read_dht11(void)
 **/
 static void handler_fan_speed_state(void)
 {
-     if(ptc_high_temperature_f == false && fan_warning_f ==false){
+     if(gpro_t.ptc_high_temperature_f == false && fan_warning_f ==false){
 		 	
 		    Fan_Ctrl_Process();	  // 风扇控制
 
@@ -732,7 +640,7 @@ static void handler_fan_speed_state(void)
 static void handler_repeat_link_net(void)
 {
 
-	if(ptc_high_temperature_f == 1 || fan_warning_f ==1 ||is_doing_connet_wifi_f==true)  return ;
+	if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1 ||is_doing_connet_wifi_f==true)  return ;
 
 	if(gpro_t.get_rx_beijing_time_enable == 1 || gpro_t.get_rx_beijing_time_enable == 2) return;
 		
@@ -765,7 +673,7 @@ static void handler_repeat_link_net(void)
 **/
 static void handler_link_wifi(void)
 {
-    if(ptc_high_temperature_f == 1 || fan_warning_f ==1 || is_doing_connet_wifi_f== false) return ;
+    if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1 || is_doing_connet_wifi_f== false) return ;
 
 	
     if(is_doing_connet_wifi_f)
@@ -798,7 +706,7 @@ static void handler_link_wifi(void)
 **/
 static void handler_wifi_get_beijing_time(void)
 {
-  if(ptc_high_temperature_f == 1 || fan_warning_f ==1 || wifi_connected_success_f == false ) return ;
+  if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1 || wifi_connected_success_f == false ) return ;
 
    get_beijing_thime_handler();
         	
@@ -849,7 +757,7 @@ static void power_off_handler(void)
 	       
 		    fan_one_f =1;
 			time_1s_counter=0;
-			fan_one_minute_cuonter =0;
+			gpro_t.gTimer_fan_one_minute_cuonter =0;
 			wifi_run_step = 0;
 			wifi_off_step =0;
 			power_off_peripheral_handler();
@@ -888,7 +796,7 @@ static void power_off_handler(void)
 			     
 			
 				fan_warning_f = 0;
-			    ptc_high_temperature_f =0;
+			    gpro_t.ptc_high_temperature_f =0;
 				MqttData_Publish_PowerOff_Ref(); 
 			    //Publish_Data_fan_Warning(0); //fan warning .
 
@@ -904,7 +812,7 @@ static void power_off_handler(void)
 
 		case 3:
 
-		        if(fan_one_f == 1  && fan_one_minute_cuonter>59){
+		        if(fan_one_f == 1  && gpro_t.gTimer_fan_one_minute_cuonter>59){
 				      fan_stop();
 					  fan_one_f ++;
 				}
@@ -924,11 +832,9 @@ static void power_off_handler(void)
 
 		    
 		   if(time_1s_counter > 15){
-				 	time_1s_counter =0;
-				    dht11_read_temp_humidity_value();
-				    //#if DEBUG_ENABLE
-                     /// printf(" gon_t.off_step = %d \n\r", gon_t.off_step );
-				    ///#endif 
+				time_1s_counter =0;
+				dht11_read_temp_humidity_value();
+				   
 			}
 
         
@@ -959,7 +865,7 @@ static void power_off_handler(void)
 		    if(wifi_connected_success_f ==1 &&   gpro_t.gTimer_get_beijing_counter > 16){
 				 gpro_t.gTimer_get_beijing_counter = 0;
 				fan_warning_f = 0;
-			    ptc_high_temperature_f =0;
+			    gpro_t.ptc_high_temperature_f =0;
 				if(switch_flag)
 			       Publish_Data_fan_Warning(0); //fan warning .
                 else
@@ -988,57 +894,6 @@ static void power_off_handler(void)
 
    }
 }
-
-/**
-  * @brief  
-  * @note  
-  * @param: 
-  *
-**/
-void Countdown_timer_Handler(void)
-{
-   static int8_t dsip_timer_value ;
- 
-   if(setting_timing_second >=60) //60s
-    {
-	   setting_timing_second=0;
-
-	   #if DEBUG_ENABLE
-
-		timing_min_cnt = timing_min_cnt - 40;
-	   #else 
-		 timing_min_cnt --;
-
-	   #endif 
-
-        if(timing_min_cnt <  0)
-        {
-           timing_min_cnt =59;
-		   real_hours_counter++;
-		   if((setting_timing_hour > 1) && setting_timing_hour !=1){
-		   	
-		          dsip_timer_value = temporary_timer_hours - real_hours_counter +1;
-				  setting_timing_hour = dsip_timer_value;
-
-
-		   }
-
-		   if(setting_timing_hour ==1 || setting_timing_hour==0){
-               
-				   setting_timing_hour--;
-				   
-            }
-
-        }
-
-        if (setting_timing_hour < 0)
-        {
-             gpro_t.g_power_flag = 0;
-			 System_Status_PowerOff() ;
-
-        }
-    }
-}
 /**
   * @brief  outside connect display board control two hours times
   * @note  
@@ -1050,7 +905,7 @@ void works_run_two_hours_state(void)
     static bool interval_10m_f = 0 ,interval_state=0; 
 
 
-	if(soft_version==0){ //compatile older version software .DATA.2026-12-07
+	if(gpro_t.soft_version==0){ //compatile older version software .DATA.2026-12-07
 
        CycleTimer_Countdown_Works(&cycle_timer_t); 
 
@@ -1076,15 +931,14 @@ void works_run_two_hours_state(void)
 				fan_wind_speed_full();
 	     
 			  }
-		      SendWifiData_Answer_Cmd(0x19,0); //WT.EDIT 2024.12.28
-              tx_thread_sleep(2);  
+		 
 
 			  interval_10m_f=false;
 
 		  }
 		  
 
-		  fan_one_minute_cuonter = 0;
+		  gpro_t.gTimer_fan_one_minute_cuonter = 0;
 		  
 		  interval_state= false ; 
 
@@ -1095,13 +949,12 @@ void works_run_two_hours_state(void)
 		   interval_10m_f = true;
 		   workd_interval_turn_off_handle();
 		
-		   if(interval_state== false  && fan_one_minute_cuonter < 61){
-	             fan_wind_speed_full();
-				  SendWifiData_Answer_Cmd(0x19,0x01); //WT.EDIT 2024.12.28
-                  tx_thread_sleep(2);
+		   if(interval_state== false  && gpro_t.gTimer_fan_one_minute_cuonter < 61){
+	           fan_wind_speed_full();
+			
 			
 		   }
-		   else if(fan_one_minute_cuonter > 61){
+		   else if(gpro_t.gTimer_fan_one_minute_cuonter > 61){
 		       
 	           fan_stop();
 			   interval_state = true;
@@ -1132,7 +985,7 @@ void Heat_Process(void)
 
 	  uint8_t target_temp;
 
-	  target_temp = setting_temperature;
+	  target_temp = gpro_t.setting_temperature;
 
 	  if(temperature > 39){
 
@@ -1283,7 +1136,7 @@ void power_on_off_handler(void)
 static void module_wifi_report_handler(void)
 {
     // 如果系统已经报警，清空业务标志，不进行正常上报（或者在此处增加上报报警错误码的逻辑）
-    if (ptc_high_temperature_f == true || fan_warning_f == true) {
+    if (gpro_t.ptc_high_temperature_f == true || fan_warning_f == true) {
        
         return;
     }
@@ -1353,7 +1206,7 @@ void System_Status_PowerOn(void)
 	AI_led_open_f = 1;		 // 默认AI 开启
 	fan_speed_level =100;		// 默认风扇最大风速 
 	set_temperature_value_f =0; 
-	ptc_high_temperature_f =0;	//高温报警标志位,清零
+	gpro_t.ptc_high_temperature_f =0;	//高温报警标志位,清零
 	read_ntc_temperature_value =0;
 
 	//wifi
@@ -1363,8 +1216,8 @@ void System_Status_PowerOn(void)
 	wifi_check_net_f = 0;
 
 	// 2. 设定启动默认参数
-	setting_temperature = 40;	// 默认设定温度 40°C
-	setting_timing_hour = 0;	// 默认不设置定时（常开模式）
+	gpro_t.setting_temperature = 40;	// 默认设定温度 40°C
+	gpro_t.setting_timing_hour = 0;	// 默认不设置定时（常开模式）
 	gpro_t.time_base_1s_counter=0;	// 重置工作时间累计
 
 	// 3. 状态显示切换
@@ -1378,7 +1231,7 @@ void System_Status_PowerOn(void)
 	Cacl_time_sec = 0;
 
 	cycle_timer_t.wr_rest_ten_minutes_flag = 0 ; // device_rest_f = 0;		  // 退出休息模式
-	device_rest_time = 0;
+
 	is_doing_connet_wifi_f =0;
 
 	// 5. 清除异常标志
@@ -1423,7 +1276,7 @@ void System_Status_PowerOff(void)
 	//wifi
 	wifi_run_step=0;
 	wifi_off_step =0;
-	ptc_high_temperature_f =0;
+	gpro_t.ptc_high_temperature_f =0;
 
 
 	// 3. 重置所有时间/计数器
@@ -1431,7 +1284,7 @@ void System_Status_PowerOff(void)
 
 	Cacl_time_sec = 0;
 
-	device_rest_time = 0;
+
 
 
 	// 4. 特殊逻辑处理

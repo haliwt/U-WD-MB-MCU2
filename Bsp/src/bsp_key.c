@@ -161,15 +161,15 @@ void Handle_Value_Adjustment(uint8_t is_up)
     if (Is_time_setting_f)  //设置 :定时时间值
     {
         if (is_up) {
-            if (setting_timing_hour < 24) setting_timing_hour++;
+            if (gpro_t.setting_timing_hour < 24) gpro_t.setting_timing_hour++;
         } 
 		else {
-            setting_timing_hour--;
-			if(setting_timing_hour < 0 )  setting_timing_hour=0;
+            gpro_t.setting_timing_hour--;
+			if(gpro_t.setting_timing_hour < 0 )  gpro_t.setting_timing_hour=0;
         }
         
         // 逻辑关联：如果定时不为0，开启定时标志
-        // AI_led_open_f = (setting_timing_hour > 0) ? 1 : 0;
+        // AI_led_open_f = (gpro_t.setting_timing_hour > 0) ? 1 : 0;
         
         // 只要动了时间，秒和分计数值都要清零重新开始
         timing_min_cnt = 0;
@@ -183,9 +183,9 @@ void Handle_Value_Adjustment(uint8_t is_up)
     else{  // 情况 B: 正在设置温度
 		
         if (is_up) {
-           if (setting_temperature < 40) setting_temperature++;
+           if (gpro_t.setting_temperature < 40) gpro_t.setting_temperature++;
         } else {
-            if (setting_temperature > 20) setting_temperature--;
+            if (gpro_t.setting_temperature > 20) gpro_t.setting_temperature--;
         }
 		disp_set_hours_time_f = 0;
 		set_temperature_value_f = 1;
@@ -206,7 +206,7 @@ void Handle_Value_Adjustment(uint8_t is_up)
 		}
 	   gpro_t.key_inc_or_dec_f = true;
 	   gpro_t.set_temp_flag = true;
-       TM1639_Display_Temperature(setting_temperature);
+       TM1639_Display_Temperature(gpro_t.setting_temperature);
 	   direct_compare_set_temp_value();
     }
 }

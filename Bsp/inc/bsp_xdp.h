@@ -33,7 +33,9 @@ void usart1_isr_callback_handler(uint8_t data);
 
 
 
+void usart1_protocol_state_machine(uint8_t *pdata);
 
+void parse_recieve_copy_data(uint8_t *pddata);
 
 #endif 
 

@@ -130,7 +130,7 @@ void CycleTimer_Stop(Cycle_Timer_T *timer)
 void CycleTimer_Process(void)
 {
  
-    if(gpro_t.g_power_flag == false || soft_version !=0 )return ;
+    if(gpro_t.g_power_flag == false || gpro_t.soft_version !=0 )return ;
 
 	
 	 cycle_timer_t.timer_one_second_counter ++ ; // increase one sencod .
@@ -142,8 +142,16 @@ void CycleTimer_Process(void)
 			
 			if(cycle_timer_t.work_duration_min ==0){
 				cycle_timer_t.wr_rest_ten_minutes_flag = true; //ten rest time arrived .
-				cycle_timer_t.work_duration_min = 120;
-				cycle_timer_t.rest_duration_min = 10;
+
+			    #if DEBUG_FLAG
+			      cycle_timer_t.work_duration_min = 3;
+				  cycle_timer_t.rest_duration_min = 3;
+                #else 
+			     cycle_timer_t.work_duration_min = 120;
+				 cycle_timer_t.rest_duration_min = 10;
+				#endif 
+			
+				
 				cycle_timer_t.timer_one_second_counter=0;
 				//cycle_timer_t.timer_10ms_cnt =0;
 			}
@@ -155,8 +163,15 @@ void CycleTimer_Process(void)
 			
 			if(cycle_timer_t.rest_duration_min==0){
 				cycle_timer_t.wr_rest_ten_minutes_flag = false;
-				cycle_timer_t.rest_duration_min = 10;
-				cycle_timer_t.work_duration_min = 120;
+				#if DEBUG_FLAG
+					cycle_timer_t.rest_duration_min = 3; 
+					cycle_timer_t.work_duration_min = 3;
+
+				#else
+					cycle_timer_t.rest_duration_min = 10;
+					cycle_timer_t.work_duration_min = 120;
+
+				#endif 
 				cycle_timer_t.timer_one_second_counter=0;
 				//cycle_timer_t.timer_10ms_cnt =0;
 

@@ -114,11 +114,11 @@ void tx_application_define(void *first_unused_memory)
 	   tx_event_flags_create(&key_event, "key_event");
 	   
 	/**************创建启动任务*********************/
-    tx_thread_create(&s_key_thread,                     /* 任务控制块地址 */   
+    tx_thread_create(&s_key_thread,                   /* 任务控制块地址 */   
                        "KeyPro",                      /* 任务名 */
-                       key_thread_entry,                   /* 启动任务函数地址 */
+                       key_thread_entry,              /* 启动任务函数地址 */
                        0,                             /* 传递给任务的参数 */
-                       s_key_stack,                 /* 堆栈基地址 */
+                       s_key_stack,                   /* 堆栈基地址 */
                        STACK_SIZE_KEY,                /* 堆栈空间大小 */  
                        0,                             /* 任务优先级*/
                        0,                             /* 任务抢占阀值 */
@@ -126,12 +126,12 @@ void tx_application_define(void *first_unused_memory)
                        TX_AUTO_START);                /* 创建后立即启动 */
    	   
 	/**************创建统计任务*********************/
-    tx_thread_create(&s_decoder_thread,                       /* 任务控制块地址 */    
-                       "DecoderPro",                        /* 任务名 */
-                       decoder_thread_entry,                    /* 启动任务函数地址 */
+    tx_thread_create(&s_decoder_thread,                 /* 任务控制块地址 */    
+                       "DecoderPro",                    /* 任务名 */
+                       decoder_thread_entry,            /* 启动任务函数地址 */
                        0,                               /* 传递给任务的参数 */
-                       s_decoder_stack,                   /* 堆栈基地址 */
-                       STACK_SIZE_DECODER,                  /* 堆栈空间大小 */  
+                       s_decoder_stack,                 /* 堆栈基地址 */
+                       STACK_SIZE_DECODER,              /* 堆栈空间大小 */  
                        2,                               /* 任务优先级*/
                        2,                               /* 任务抢占阀值 */
                        TX_NO_TIME_SLICE,                /* 不开启时间片 */
@@ -140,28 +140,28 @@ void tx_application_define(void *first_unused_memory)
 
 				   
 
-    tx_thread_create(&s_ui_thread,                    /* 任务控制块地址 */    
+    tx_thread_create(&s_ui_thread,                  /* 任务控制块地址 */    
                        "UiPro",                     /* 任务名 */
-                       ui_thread_entry,                  /* 启动任务函数地址 */
+                       ui_thread_entry,             /* 启动任务函数地址 */
                        0,                           /* 传递给任务的参数 */
-                       s_ui_stack,                /* 堆栈基地址 */
-                       STACK_SIZE_UI,            /* 堆栈空间大小 */  
+                       s_ui_stack,                	/* 堆栈基地址 */
+                       STACK_SIZE_UI,               /* 堆栈空间大小 */  
                        3,                           /* 任务优先级*/
                        3,                           /* 任务抢占阀值 */
                        TX_NO_TIME_SLICE,            /* 不开启时间片 */
                        TX_AUTO_START);              /* 创建后立即启动 */
 
 					   
-    tx_thread_create(&s_key_event_thread,                    /* 任务控制块地址 */    
-                       "EventPro",                     /* 任务名 */
-                       key_event_thread_entry,                  /* 启动任务函数地址 */
-                       0,                           /* 传递给任务的参数 */
-                       s_key_event_stack,                /* 堆栈基地址 */
-                       STACK_SIZE_EVENT,            /* 堆栈空间大小 */  
-                       1,                           /* 任务优先级*/
-                       1,                           /* 任务抢占阀值 */
-                       TX_NO_TIME_SLICE,            /* 不开启时间片 */
-                       TX_AUTO_START);              /* 创建后立即启动 */
+    tx_thread_create(&s_key_event_thread,               /* 任务控制块地址 */    
+                       "EventPro",                      /* 任务名 */
+                       key_event_thread_entry,          /* 启动任务函数地址 */
+                       0,                           	/* 传递给任务的参数 */
+                       s_key_event_stack,               /* 堆栈基地址 */
+                       STACK_SIZE_EVENT,            	/* 堆栈空间大小 */  
+                       1,                           	/* 任务优先级*/
+                       1,                           	/* 任务抢占阀值 */
+                       TX_NO_TIME_SLICE,            	/* 不开启时间片 */
+                       TX_AUTO_START);              	/* 创建后立即启动 */
 
 	
 
@@ -175,17 +175,44 @@ void tx_application_define(void *first_unused_memory)
  */
  static void decoder_thread_entry(ULONG thread_input)
 {
+
+    UartRxFrame_t frame;
+    uint8_t calc_bcc;
+    uint8_t recv_bcc;
+
    (void)thread_input;  /* 消除未使用的参数警告 */
   
 	while(1)
     {
-
+     #if 0
        // 阻塞等待 ISR 投递
       if(tx_semaphore_get(&wifi_semaphore, TX_WAIT_FOREVER) == TX_SUCCESS)
       {
           decoder_handler() ;
 		    
        }
+	  #else 
+	   /* 阻塞等待串口帧，不占用 CPU */
+		if(tx_queue_receive(&g_usart1_rx_queue, &frame, TX_WAIT_FOREVER) == TX_SUCCESS)
+		{
+			/* 保持与你原代码完全一致的校验范围（前 len 个字节异或，第 len 个字节为 BCC） */
+			calc_bcc = bcc_check(frame.data, frame.len);
+			recv_bcc = frame.data[frame.len];
+
+			if (calc_bcc == recv_bcc)
+			{
+				if (frame.is_copy_cmd == 0) {
+					usart1_protocol_state_machine(frame.data);
+				} 
+				else {
+					parse_recieve_copy_data(frame.data);
+				}
+			}
+		}
+
+
+
+	  #endif 
 	 
 	}
       
@@ -208,9 +235,7 @@ void tx_application_define(void *first_unused_memory)
 
     IWDG_ReloadCounter();
 
-	
-
-	flag_counter++;
+    flag_counter++;
     
 	
 #if DEBUG_ENABLE
@@ -257,18 +282,17 @@ void tx_application_define(void *first_unused_memory)
 
 	}
 	else if(KEY_MODE_VALUE() == KEY_DOWN && gpro_t.g_power_flag ==1){// == 1 && gpro_t.g_power_flag ==1){ //key mode
-
-	   
-		 mode_cnt++;
-            if(mode_cnt == LONG_PRESS_TIME  ){
-				tx_event_flags_set(&key_event, KEY_MODE_LONG, TX_OR);
-               
-            }
+        mode_cnt++;
+        if(mode_cnt == LONG_PRESS_TIME  ){
+			tx_event_flags_set(&key_event, KEY_MODE_LONG, TX_OR);
+           
+        }
 	   	
     }
 	else  if(mode_cnt > 0 && KEY_MODE_VALUE() == KEY_UP ){
-		       if(mode_cnt > 0 && mode_cnt < LONG_PRESS_TIME)
-                tx_event_flags_set(&key_event, KEY_MODE_SHORT, TX_OR);
+		if(mode_cnt > 0 && mode_cnt < LONG_PRESS_TIME){
+            tx_event_flags_set(&key_event, KEY_MODE_SHORT, TX_OR);
+		}
 		
         mode_cnt = 0;
 
@@ -276,32 +300,32 @@ void tx_application_define(void *first_unused_memory)
     else if (KEY_UP_VALUE() == KEY_DOWN && gpro_t.g_power_flag ==1){ //up key
 	  
 		up_cnt++;
-        if(up_cnt == LONG_PRESS_TIME)
-               tx_event_flags_set(&key_event, KEY_UP_LONG, TX_OR);
+        if(up_cnt == LONG_PRESS_TIME) tx_event_flags_set(&key_event, KEY_UP_LONG, TX_OR);
 	   	
 
 	}
 	else if(up_cnt > 0 && (KEY_UP_VALUE() == KEY_UP)){
-	         if(up_cnt > 0 && up_cnt < LONG_PRESS_TIME)
+	         if(up_cnt > 0 && up_cnt < LONG_PRESS_TIME){
                tx_event_flags_set(&key_event, KEY_UP_SHORT, TX_OR);
+	         }
 
           up_cnt = 0;
 	}
 	else if (KEY_DOWN_VALUE() == KEY_DOWN && gpro_t.g_power_flag ==1){ //dwon key
-		
-		  down_cnt++;
-          if(down_cnt == LONG_PRESS_TIME && down_cnt_long_f ==0){
-		  	    down_cnt_long_f =1;
-                tx_event_flags_set(&key_event, KEY_DOWN_LONG, TX_OR);
-          	}
+	  down_cnt++;
+      if(down_cnt == LONG_PRESS_TIME && down_cnt_long_f ==0){
+	  	    down_cnt_long_f =1;
+            tx_event_flags_set(&key_event, KEY_DOWN_LONG, TX_OR);
+      	}
 		
     }
-	else  if(down_cnt > 0 && KEY_DOWN_VALUE() == KEY_UP){
-		 if( down_cnt > 0 && down_cnt < LONG_PRESS_TIME)
-			tx_event_flags_set(&key_event, KEY_DOWN_SHORT, TX_OR);
-			
-	        down_cnt_long_f =0;
-			down_cnt = 0;
+	else if(down_cnt > 0 && KEY_DOWN_VALUE() == KEY_UP){
+	 if( down_cnt > 0 && down_cnt < LONG_PRESS_TIME){
+		 tx_event_flags_set(&key_event, KEY_DOWN_SHORT, TX_OR);
+	 	}
+		
+        down_cnt_long_f =0;
+		down_cnt = 0;
 	}
   
 	
@@ -339,24 +363,24 @@ void tx_application_define(void *first_unused_memory)
 
              key_power_short_handler();
 		} 
-		else if(flags & KEY_POWER_LONG && ptc_high_temperature_f ==0 && fan_warning_f ==0){
+		else if(flags & KEY_POWER_LONG && gpro_t.ptc_high_temperature_f ==0 && fan_warning_f ==0){
 			    
              key_power_long_handler();
 		} 
-	    else if(flags & KEY_MODE_SHORT &&  ptc_high_temperature_f ==0 && fan_warning_f ==0){
+	    else if(flags & KEY_MODE_SHORT &&  gpro_t.ptc_high_temperature_f ==0 && fan_warning_f ==0){
              key_mode_short_handler();
 		} 
-		else if(flags & KEY_MODE_LONG && ptc_high_temperature_f ==0 && fan_warning_f ==0){
+		else if(flags & KEY_MODE_LONG && gpro_t.ptc_high_temperature_f ==0 && fan_warning_f ==0){
              key_mode_long_handler();
 		} 
-		else if(flags & KEY_UP_SHORT && ptc_high_temperature_f ==0 && fan_warning_f ==0){
+		else if(flags & KEY_UP_SHORT && gpro_t.ptc_high_temperature_f ==0 && fan_warning_f ==0){
 			 key_up_short_handler();
 		}
-	    else if(flags & KEY_DOWN_SHORT && ptc_high_temperature_f ==0 && fan_warning_f ==0){
+	    else if(flags & KEY_DOWN_SHORT && gpro_t.ptc_high_temperature_f ==0 && fan_warning_f ==0){
              key_down_short_handler();
 		}
 		
-		if(flags & KEY_DOWN_LONG && ptc_high_temperature_f ==0 && fan_warning_f ==0){
+		if(flags & KEY_DOWN_LONG && gpro_t.ptc_high_temperature_f ==0 && fan_warning_f ==0){
 			if(down_cnt_long_f ==1){
 				down_cnt_long_f=2;
 			}
@@ -408,7 +432,7 @@ void tx_application_define(void *first_unused_memory)
 void wifi_semaphore_xtask(void)
 {
 
-  tx_semaphore_put(&wifi_semaphore);
+   //tx_semaphore_put(&wifi_semaphore);
     // 投递到队列
    // tx_queue_send(&uart1_rx_queue, &data, TX_NO_WAIT);
 

@@ -35,7 +35,7 @@ void tm6_10ms_isq(void)
 					time_set_hours_counter++;
 					setting_timing_second ++;
 					time_autolink_counter++;
-					fan_one_minute_cuonter++;
+					gpro_t.gTimer_fan_one_minute_cuonter++;
 					key_net_config_time++;
 				
 					gpro_t.time_2s_f++;

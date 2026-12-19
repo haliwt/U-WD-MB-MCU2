@@ -79,7 +79,7 @@ void Fan_Ctrl_Process(void)
 	   if(cycle_timer_t.wr_rest_ten_minutes_flag == 0){
 	      	
 			fan_stop_interval_f = 0;
-			fan_one_minute_cuonter=0;
+			gpro_t.gTimer_fan_one_minute_cuonter=0;
 	     
 		if((fan_open_f)){
 			if(fan_speed_level < 34)
@@ -103,7 +103,7 @@ void Fan_Ctrl_Process(void)
     }
 	else if(cycle_timer_t.wr_rest_ten_minutes_flag == 1){
        
-		if(fan_one_minute_cuonter < 61  && fan_stop_interval_f ==0){
+		if(gpro_t.gTimer_fan_one_minute_cuonter < 61  && fan_stop_interval_f ==0){
 		    fan_wind_speed_full();
 	     
 		}

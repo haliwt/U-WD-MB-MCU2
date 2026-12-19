@@ -78,7 +78,7 @@ uint8_t gmode;
 void Mqtt_Value_Init(void)
 {
     fan_speed_level=100;
-    setting_temperature=40 ;
+    gpro_t.setting_temperature=40 ;
    	sg_info.open=1;
     sg_info.state=1;
     sg_info.ptc=1; 
@@ -102,7 +102,7 @@ static void Mqtt_Value_update_data(void)
     sg_info.find = fan_speed_level;//esp_t.set_wind_speed_value;
     //if(esp_t.set_temperature_value <20)esp_t.set_temperature_value = 20;
 	//else if(esp_t.set_temperature_value > 40)esp_t.set_temperature_value = 40;
-	sg_info.set_temperature = setting_temperature;
+	sg_info.set_temperature = gpro_t.setting_temperature;
 
 }
 

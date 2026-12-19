@@ -1,6 +1,9 @@
 #include "bsp.h"
 
 
+
+uint16_t ptc_adc_numbers;
+
 /**
   * @brief  fan run is error
   * @note  
