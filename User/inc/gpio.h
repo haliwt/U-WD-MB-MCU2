@@ -1,125 +1,86 @@
-/*
-  ******************************************************************************
-  * Copyright (c) 2023 Yspring.
-  * All rights reserved..
-  * @file    GPIO_LED.H
-  * @version V1.0.0
-  * @date    2023
-  * @author  Yspring Firmware Team  
-  * @brief   GPIO OUTPUT Header Code.
-  ******************************************************************************      
-*/
 #ifndef __GPIO_H
 #define __GPIO_H
-
-
-#include "main.h"
 #include "ys32t031.h"
-
-#include "stdint.h"
-
-//#define OLDER_PCB   1
+#include "main.h"
 
 
+//LED GPIO 
+#define LED_POWER_GPIO_Port GPIOA
+#define LL_LED_POWER_Pin LL_GPIO_PIN_1
 
-//CTL GPIO 
-#define PLASMA_GPIO_Port 						GPIOA
-#define LL_PLASMA_Pin 							LL_GPIO_PIN_7
+#define LED_MOUSE_GPIO_Port GPIOA
+#define LL_LED_MOUSE_Pin LL_GPIO_PIN_11
 
+#define LED_PLASMA_GPIO_Port GPIOA
+#define LL_LED_PLASMA_Pin LL_GPIO_PIN_12
 
+#define LED_TIME_GPIO_Port GPIOF
+#define LL_LED_TIME_Pin LL_GPIO_PIN_4
 
-#define ANALOG_TX_GPIO_Port 					GPIOA
-#define LL_ANALOG_TX_Pin 						LL_GPIO_PIN_11
+#define LED_DRY_GPIO_Port GPIOF
+#define LL_LED_DRY_Pin LL_GPIO_PIN_6
 
-#define ANALOG_RX_GPIO_Port 					GPIOA
-#define LL_ANALOG_RX_Pin 						LL_GPIO_PIN_12
-
-#define KEY_MODE_GPIO_Port 						GPIOA
-#define LL_KEY_MODE_Pin 						LL_GPIO_PIN_15
-
-#define RELAY_GPIO_Port 						GPIOB
-#define LL_RELAY_Pin 							LL_GPIO_PIN_0
-
-#define LED_POWER_GPIO_Port 					GPIOB
-#define LL_LED_POWER_Pin 						LL_GPIO_PIN_4
-
-#define LED_TIM_GPIO_Port 						GPIOB
-#define LL_LED_TIM_Pin 							LL_GPIO_PIN_5
-
-#define LED_BACK_LIGHT_GPIO_Port 				GPIOB
-#define LL_LED_BACK_LIGHT_Pin 					LL_GPIO_PIN_6
-//TM1639 DRIVER
-#define MCU_DIO_GPIO_Port 						GPIOB
-#define LL_MCU_DIO_Pin 							LL_GPIO_PIN_7
-
-#define MCU_CLK_GPIO_Port 						GPIOB
-#define LL_MCU_CLK_Pin 							LL_GPIO_PIN_8
-
-#define MCU_STB_GPIO_Port 						GPIOB
-#define LL_MCU_STB_Pin 							LL_GPIO_PIN_9
-/***************************************/
-
-#define TEMP_GPIO_Port 							GPIOB
-#define LL_TEMP_Pin 							LL_GPIO_PIN_13
-
-#define MUTE_GPIO_Port 							GPIOB
-#define LL_MUTE_Pin 							LL_GPIO_PIN_15
+#define LED_WIFI_GPIO_Port GPIOF
+#define LL_LED_WIFI_Pin LL_GPIO_PIN_7
 
 
 
-#define KEY_INC_GPIO_Port 						GPIOF
-#define LL_KEY_INC_Pin 							LL_GPIO_PIN_6
 
-#define KEY_POWER_GPIO_Port	 					GPIOF
-#define LL_KEY_POWER_Pin 						LL_GPIO_PIN_7
+//KEY GPIO
+#define KEY_POWER_GPIO_Port GPIOA
+#define LL_KEY_POWER_Pin LL_GPIO_PIN_4
 
-#define KEY_DEC_GPIO_Port 						GPIOB
-#define LL_KEY_DEC_Pin 							LL_GPIO_PIN_3
+#define KEY_MODEL_GPIO_Port GPIOA
+#define LL_KEY_MODEL_Pin LL_GPIO_PIN_5
 
-#define ADC_FAN_GPIO_Port 						GPIOA
-#define LL_ADC_FAN_Pin 							LL_GPIO_PIN_0
+#define KEY_DOWN_GPIO_Port GPIOA
+#define LL_KEY_DOWN_Pin LL_GPIO_PIN_6
 
-#define ADC_PTC_GPIO_Port 						GPIOA
-#define LL_ADC_PTC_Pin 							LL_GPIO_PIN_1
+#define KEY_UP_GPIO_Port GPIOA
+#define LL_KEY_UP_Pin LL_GPIO_PIN_7
 
-#define ULTR_PWM_GPIO_Port 						GPIOA
-#define LL_ULTR_PWM_Pin 						LL_GPIO_PIN_8
+#define KEY_WIFI_GPIO_Port GPIOA
+#define LL_KEY_WIFI_Pin LL_GPIO_PIN_8
 
-#define BEEP_PWM_GPIO_Port 							GPIOB
-#define LL_BEEP_PWM_Pin 							LL_GPIO_PIN_1
-// FAN DRIVER GPIO
-#define FAN_PWM_GPIO_Port 							GPIOA
-#define LL_FAN_PWM_Pin 								LL_GPIO_PIN_6
 
-#if OLDER_PCB
-#define FAN_RUN_GPIO_Port 						GPIOF
-#define LL_FAN_RUN_Pin 							LL_GPIO_PIN_4
-//new PCB
-#else
-#define FAN_RUN_GPIO_Port 						GPIOF
-#define LL_FAN_RUN_Pin 							LL_GPIO_PIN_1
-#endif 
-//
+#define KEY_MOUSE_GPIO_Port GPIOB
+#define LL_KEY_MOUSE_Pin LL_GPIO_PIN_13
 
+#define KEY_STER_GPIO_Port GPIOB
+#define LL_KEY_STER_Pin LL_GPIO_PIN_14
+
+#define KEY_DRY_GPIO_Port GPIOB
+#define LL_KEY_DRY_Pin LL_GPIO_PIN_15
+
+
+//TM1639 GPIO
+#define MCU_CLK_GPIO_Port GPIOC
+#define LL_MCU_CLK_Pin LL_GPIO_PIN_13
+
+#define MCU_STB_GPIO_Port GPIOC
+#define LL_MCU_STB_Pin LL_GPIO_PIN_14
+
+#define MCU_DIO_GPIO_Port GPIOF
+#define LL_MCU_DIO_Pin LL_GPIO_PIN_9
+
+//USART DISPLAY BOARD GPIO 
 #define DSP1_TX_GPIO_Port GPIOA
 #define LL_DSP1_TX_Pin LL_GPIO_PIN_9
 
 #define DSP1_RX_GPIO_Port GPIOA
 #define LL_DSP1_RX_Pin LL_GPIO_PIN_10
 
-#define WIFI2_TX_GPIO_Port GPIOA
-#define LL_WIFI2_TX_Pin LL_GPIO_PIN_2
-
-#define WIFI2_RX_GPIO_Port GPIOA
-#define LL_WIFI2_RX_Pin LL_GPIO_PIN_3
 
 
 
 
-void gpio_init(void);
-
-//void GPIO_Configuration(void);
 
 
 
-#endif
+
+
+void GPIO_Configuration(void);
+
+#endif 
+
+

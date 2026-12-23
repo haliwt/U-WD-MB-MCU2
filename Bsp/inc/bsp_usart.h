@@ -1,5 +1,5 @@
-#ifndef __BSP_XDP_H
-#define  __BSP_XDP_H
+#ifndef __BSP_USART_H
+#define  __BSP_USART_H
 #include "main.h"
 #include "ys32t031.h"
 
@@ -23,19 +23,17 @@ typedef enum{
 
 }copy_cmd_t;
 
-void parse_recieve_data_handler(void);
-
-void callback_register_usart1_rx(void);
-
-void decoder_handler(void);
-
 void usart1_isr_callback_handler(uint8_t data);
 
 
+void decoder_handler(void);
 
-void usart1_protocol_state_machine(uint8_t *pdata);
+uint8_t bcc_check(const unsigned char *data, int len) ;
 
-void parse_recieve_copy_data(uint8_t *pddata);
+
+
+
+
 
 #endif 
 

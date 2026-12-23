@@ -10,152 +10,200 @@
 
 #include "uart.h"   
 #include "ys32t031.h"
-
-
-volatile uint8_t UART1_RX_BUF[60];
-volatile uint8_t uart1_rx_cnt;
-
-volatile uint8_t UART2_RX_BUF[60];
-volatile uint8_t uart2_rx_cnt;
+#include "bsp.h"
 
 
 
-void UART1_Configuration(uint32_t BaudRate1);
-void UART2_Configuration(uint32_t BaudRate2);
-void UART1_SendByte(uint8_t Data);
-void UART1_Send_Str(uint8_t *String,uint8_t s1);
-void UART2_SendByte(uint8_t Data);
-void UART2_Send_Str(uint8_t *String,uint8_t s2);
-
-
-
-// UART1 ³õÊ¼»¯ÅäÖÃ
-// Be used to display board conntector .
-void UART1_Configuration(uint32_t BaudRate1)
+// UART1 åˆå§‹åŒ–é…ç½®
+void UART1_Configuration(void)
 {
-    UART_InitTypeDef UART_InitStructure;
+  LL_UART_InitTypeDef UART_InitStructure= {0};
 
-    RCC_APB2PeriphClockCmd(RCC_APB2Periph_UART1, ENABLE);
-    UART_DeInit(UART1);
-    UART_StructInit(&UART_InitStructure);
+  LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_UART1);
 
-    UART_InitStructure.UART_BaudRate = BaudRate1;             //²¨ÌØÂÊÉèÖÃ
-    UART_InitStructure.UART_WordLength = UART_WordLength_8b;  //8Î»Êı¾İ¸ñÊ½   
-    UART_InitStructure.UART_StopBits = UART_StopBits_1;       //1¸öÍ£Ö¹Î»
-    UART_InitStructure.UART_Parity = UART_Parity_No;          //ÎŞ»ùÅ¼Ğ£ÑéÎ»
-    UART_InitStructure.UART_HardwareFlowControl = UART_HardwareFlowControl_None;   //ÎŞÓ²¼şÊı¾İÁ÷¿ØÖÆ
-    UART_InitStructure.UART_Mode = UART_Mode_Rx | UART_Mode_Tx;   //ÊÕ·¢Ä£Ê½
-    UART_Init(UART1, &UART_InitStructure);
+  LL_UART_DeInit(UART1);
+  LL_UART_StructInit(&UART_InitStructure);
+  UART_InitStructure.BaudRate = 9600;
+  UART_InitStructure.DataWidth = LL_UART_DATAWIDTH_8B;
+  UART_InitStructure.StopBits = LL_UART_STOPBITS_1;
+  UART_InitStructure.Parity = LL_UART_PARITY_NONE;
+  UART_InitStructure.TransferDirection = LL_UART_DIRECTION_TX_RX;
+  LL_UART_Init(UART1, &UART_InitStructure);
 
-	  UART_ITConfig(UART1, UART_IT_RXNE, ENABLE);                   //Ê¹ÄÜUART1½ÓÊÕÖĞ¶Ï
+   LL_UART_EnableDMAReq_TX(UART1);
+  
+   LL_UART_EnableIT_RXNE(UART1); ////ä½¿èƒ½UART1çš„æ¥æ”¶ä¸­æ–­
+   LL_UART_EnableIT_TC(UART1);
+   
+    LL_UART_Enable(UART1);
+}
+
+
+#if 0
+/*********************************************************************************
+* Function    : UART Configuration
+* Description : Configuration UART
+* Parameter   ï¼šBaudrate
+* Retval      : NONE
+**********************************************************************************/
+void UART_Configuration(uint32_t Baudrate)
+{
+    LL_UART_InitTypeDef UART_InitStructure= {0};
+    LL_GPIO_InitTypeDef GPIO_InitStruct = {0};
+    LL_RCC_ClocksTypeDef RCC_CLOCKS = {0};
+    
+    LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOA);
+    LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_UART1); 
+    
+    LL_UART_DeInit(UART1);    
+    /******************************************************************
+                  CONFIG PA9 AS UART TX PIN
+    *******************************************************************/
+    GPIO_InitStruct.Pin 				= LL_GPIO_PIN_9;
+    GPIO_InitStruct.Mode 				= LL_GPIO_MODE_ALTERNATE;
+    GPIO_InitStruct.Speed 			    = LL_GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.OutputType 	        = LL_GPIO_OUTPUT_PUSHPULL;
+    GPIO_InitStruct.Pull 				= LL_GPIO_PULL_UP;
+    GPIO_InitStruct.Alternate 	        = LL_GPIO_AF_1;
+    LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+    
+    /******************************************************************
+                  CONFIG PA10 AS UART RX PIN
+    *******************************************************************/
+    GPIO_InitStruct.Pin 				= LL_GPIO_PIN_10;
+    GPIO_InitStruct.Mode 				= LL_GPIO_MODE_ALTERNATE;
+    GPIO_InitStruct.Speed 			    = LL_GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.OutputType 	        = LL_GPIO_OUTPUT_PUSHPULL;
+    GPIO_InitStruct.Pull 				= LL_GPIO_PULL_UP;
+    GPIO_InitStruct.Alternate 	        = LL_GPIO_AF_1;
+    LL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+    /***************************************************************************
+    UART Parameter Initialization:  BaudRate     DataWidth   StopBit  ParityBit
+                                    115200         8         1        0(NO)
+    ***************************************************************************/
+    UART_InitStructure.BaudRate = Baudrate;                       
+    UART_InitStructure.DataWidth = LL_UART_DATAWIDTH_8B;        
+    UART_InitStructure.StopBits = LL_UART_STOPBITS_1;             
+    UART_InitStructure.Parity = LL_UART_PARITY_NONE ;               
+    UART_InitStructure.TransferDirection = LL_UART_DIRECTION_TX_RX;    
+    LL_UART_Init(UART1, &UART_InitStructure);                          
+
+    LL_UART_Enable(UART1); 
+    
+    LL_RCC_GetSystemClocksFreq(&RCC_CLOCKS);
+ 
+    HCLK = (RCC_CLOCKS.HCLK_Frequency)/Freq_M;
+    PCLK = (RCC_CLOCKS.PCLK_Frequency)/Freq_M;
+    
+    printf("MCU is running, HCLK=%dMHz, PCLK=%dMHz\n",HCLK,PCLK);
+    
+    LL_UART_EnableDMAReq_RX(UART1);
+    LL_UART_EnableDMAReq_TX(UART1);
+
+    
+    NVIC_SetPriority(UART1_IRQn, 3);
+    NVIC_EnableIRQ(UART1_IRQn); //é…ç½®NVICæ”¯æŒUART1
 	
-    UART_Cmd(UART1, ENABLE);
+	LL_UART_DisableIT_RXNE(UART1); //ä½¿èƒ½UART1çš„æ¥æ”¶ä¸­æ–­
+	LL_UART_EnableIT_IDLE(UART1); //ä½¿èƒ½UART1çš„ç©ºé—²ä¸­æ–­
+    LL_UART_ClearFlag_IDLE(UART1);
+
+    
+
 }
 
+#endif 
 
-
-// UART2 ³õÊ¼»¯ÅäÖÃ
-void UART2_Configuration(uint32_t BaudRate2)
+void UART1_Int_Call(void)
 {
-    UART_InitTypeDef UART_InitStructure;
 
-    RCC_APB1PeriphClockCmd(RCC_APB1Periph_UART2, ENABLE);
-    UART_DeInit(UART2);
-    UART_StructInit(&UART_InitStructure);
+  volatile uint8_t data ;
 
-    UART_InitStructure.UART_BaudRate = BaudRate2;                //²¨ÌØÂÊÉèÖÃ
-    UART_InitStructure.UART_WordLength = UART_WordLength_8b;     //8Î»Êı¾İ¸ñÊ½   
-    UART_InitStructure.UART_StopBits = UART_StopBits_1;          //1¸öÍ£Ö¹Î»
-    UART_InitStructure.UART_Parity = UART_Parity_No;             //ÎŞ»ùÅ¼Ğ£ÑéÎ»
-    UART_InitStructure.UART_HardwareFlowControl = UART_HardwareFlowControl_None;    //ÎŞÓ²¼şÊı¾İÁ÷¿ØÖÆ
-    UART_InitStructure.UART_Mode = UART_Mode_Rx | UART_Mode_Tx;  //ÊÕ·¢Ä£Ê½
-    UART_Init(UART2, &UART_InitStructure);
-	
-	UART_ITConfig(UART2, UART_IT_RXNE, ENABLE);                   //Ê¹ÄÜUART2½ÓÊÕÖĞ¶Ï
+   if(LL_UART_IsActiveFlag_RXNE(UART1)&& LL_UART_IsEnabledIT_RXNE(UART1))
+  {
+    /* USER CODE BEGIN Code_UART1_Int_Call_UART_FLAG_RXNE */
+     // UART_ReceiveData(UART1);
+     data = LL_UART_ReceiveData8(UART1);
+	 usart1_isr_callback_handler(data);
+    
+    /* USER CODE END Code_UART1_Int_Call_UART_FLAG_RXNE */
+  }
 
-    UART_Cmd(UART2, ENABLE);
+  if(LL_UART_IsActiveFlag_ORE(UART1)){
+
+     volatile uint32_t dummy_read = UART1->RDR;
+
+      ((void)dummy_read);
+
+  }
+
+  if (LL_UART_IsActiveFlag_TC(UART1) && LL_UART_IsEnabledIT_TC(UART1))
+  {
+    /* USER CODE BEGIN Code_UART1_Int_Call_UART_FLAG_TC */
+    
+    /* USER CODE END Code_UART1_Int_Call_UART_FLAG_TC */
+    LL_UART_ClearFlag_TC(UART1);
+  }
+
+  UART1->ICR = 0xFF;
 }
 
 
 
+
+
+
+
+
+
+#if 0
 /**
- * @brief  UART1_SendByte
- * @param  Data: Êı¾İ
- * @retval None
- */
-void UART1_SendByte(uint8_t Data)
+  * @brief  UART2 DMA å‘é€å‡½æ•°ï¼ˆéé˜»å¡ï¼‰
+  */
+void UART2_DMA_Wifi_Send(const uint8_t *pData, uint16_t Size)
 {
-    while(UART_GetFlagStatus(UART1, UART_FLAG_TXE) == RESET);
-    UART_SendData(UART1, Data);
+
+  /* 1. å®‰å…¨è¾¹ç•Œæ£€æŸ¥ï¼šæŒ‡é’ˆä¸ºç©ºæˆ–é•¿åº¦ä¸º0æ—¶ç›´æ¥é€€å‡ºï¼Œæ‹’ç»éæ³•éæ³•æ“ä½œ */
+  if (pData == NULL || Size == 0) return ;
+  
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2));
+  LL_DMA_ClearFlag_TC2(DMA);
+
+  LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_2, (uint32_t)pData);
+  LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_2, Size);
+
+  LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_2);
 }
 
 
-
-/**
-* @brief  UART1·¢ËÍ×Ö·û´®
- * @param  String: ×Ö·û´®
- * @retval None
- */
-void UART1_Send_Str(uint8_t *String,uint8_t s1)
-{
-	  uint8_t i;
-	
-    for(i=0;i<s1;i++)
-    {
-        UART1_SendByte(*String);
-        String++;
-    }
-}
+#endif 
 
 
 
-/**
- * @brief  UART2_SendByte
- * @param  Data: Êı¾İ
- * @retval None
- */
-void UART2_SendByte(uint8_t Data)
-{
-    while(UART_GetFlagStatus(UART2, UART_FLAG_TXE) == RESET);
-    UART_SendData(UART2, Data);
-}
 
-
-
-/**
-* @brief  UART2·¢ËÍ×Ö·û´®
- * @param  String: ×Ö·û´®
- * @retval None
- */
-void UART2_Send_Str(uint8_t *String,uint8_t s2)
-{
-	  uint8_t i;
-	
-    for(i=0;i<s2;i++)
-    {
-        UART2_SendByte(*String);
-        String++;
-    }
-}
-
-
-
-//´òÓ¡Êä³ö
+/*********************************************************************************
+* Function    : Fputc
+* Description : Remapping Printf
+* Parameter   Â£ÂºCharacter
+* Retval      : Character
+**********************************************************************************/
 int fputc(int ch, FILE *f)
 {
-    UART1_SendByte(ch);
+    LL_UART_TransmitData8(UART1, ch);
+    while(LL_UART_IsActiveFlag_TC(UART1) == RESET);    
     return ch;
 }
 
 
 
-
-
-
-
-
-
-
+// è‡ªå·±å†™ä¸€ä¸ªå®‰å…¨çš„ã€ç»å¯¹ä¸ä¾èµ– C åº“çš„å­—ç¬¦å‘é€å‡½æ•°
+void My_UART_SendChar(uint8_t ch) 
+{
+    // åªæœ‰æ—¶é’Ÿå¼€å¯ä¸”å¯„å­˜å™¨æœ‰æ•ˆæ—¶ï¼Œè¿™æ ·å†™æ‰å®‰å…¨
+    // å¦‚æœæ€•å¡æ­»ï¼Œè¿™é‡Œç”šè‡³ä¸éœ€è¦ç­‰
+    UART1->TDR = ch; 
+}
 
 
 

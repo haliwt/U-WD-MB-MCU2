@@ -4,14 +4,8 @@
   * @file    main.c  
   * @author  YSPRING Application Team
   * @version 1.0.0
-
-  * @u-wd-mb-mcu32t031c8t6 
-  * @data   2026-09-09
-  * @data:  2026-11-01 be used new PCB ,fan by adjust PWM GPIO be changed.
-  * @data:  2026.11-25 add compatible older version parts codes .
-  *         older display board S06 is USART baud rat is 115200 ,
-  *         need selection.
-  * 
+  * @date    2023.3.20
+  * @brief   Main program
   ******************************************************************************
   * @attention
   ******************************************************************************
@@ -19,95 +13,124 @@
 /* USER CODE END header */
 #include "ys32t031.h"
 #include "main.h"
-#include "delay.h"
-#include "system_init.h"
-#include "uart.h"  
-#include "tim.h"
-#include "iwdg.h"
-#include "adc.h"
 #include "gpio.h"
+#include "tim.h"
+#include "dma.h"
+#include "uart.h"
 
-#include "bsp.h"
 
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN includes */
 #include "tx_api.h"
+#include "bsp.h"
+/* USER CODE END includes */
 
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN typedef */
 
+/* USER CODE END typedef */
 
-///* ThreadX 强制要求的应用定义入口 */
-//void tx_application_define(void *first_unused_memory)
-//{
-//    /* 
-//       此时硬件和内核已就绪。
-//       你可以在这里调用 tx_thread_create 来创建你的 WiFi 或传感器线程。
-//       暂时留空以通过编译。
-//    */
-//    threadx_handler();
-//}
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN macro */
 
+/* USER CODE END macro */
 
-/******************************************************
-函数名：main
-功能：主函数入口
-参数：无
-返回值：int
-*********************** ********************************/
-int main(void)
+/* Private variables ---------------------------------------------------------*/
+/* USER CODE BEGIN variables */
+
+/* USER CODE END variables */
+
+/* Private function prototypes -----------------------------------------------*/
+/* USER CODE BEGIN prototypes */
+
+/* USER CODE END prototypes */
+
+/* Private user code ---------------------------------------------------------*/
+// RCC initialization configuration
+void RCC_Configuration(void)
 {
+  LL_FLASH_SetLatency(LL_FLASH_LATENCY_3);
+  // Enable LSI
+  LL_RCC_LSI_Enable();
 
-	RCC_Configuration();           //系统时钟配置   
-	
-    gpio_init();//GPIO_Configuration();          //IO口配置
-	
-  // Clear_Ram();                   //变量初始化
-	#if OLDER_DISPLAY_MAINBOARD_S06 //older display mainbord
-    UART1_Configuration(115200);    //串口1 用于和外接显示板通信
-	#else 
-	UART1_Configuration(9600); 
+  LL_RCC_HSI_Enable();
+  LL_RCC_HSI_SetDiv(LL_RCC_HSI_DIV_1);
+  LL_RCC_HSI_SetCalibFreq(LL_RCC_HSICALIBRATION_16MHz);
+  while (LL_RCC_HSI_IsReady() != 1);
+  LL_Init1msTick(16000000);
 
-	#endif 
-	
-	UART2_Configuration(115200);     //串口2 用于和WIFI模组通信
-	
-    TIM1_Configuration();          //TIM1-PWM输出配置
-	
-   // TIM3_Configuration();          //TIM3-PWM输出配置
-	
-    TIM6_Configuration();          //TIM6基本定时配置
-	
-    TIM14_Configuration();         //TIM14-PWM输出配置
+  LL_RCC_PLL_ConfigDomain_SYS(LL_RCC_PLLSOURCE_HSI, LL_RCC_PLL_MUL_4);
+  LL_RCC_PLL_Enable();
+  // while( RCC_GetFlagStatus(RCC_FLAG_PLLRDY) == RESET);
+  LL_mDelay(1);
 
-	TIM16_Configuration();
-	
-    IWDG_Configuration();          //独立看门狗配置
+  // HCLK = 64 MHz
+  LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_1);
 
-	
-	    ADC_Channel_Init(3);
-        ADC_Configuration();           //ADC配置
-		
-		NVIC_Configuration();          //中断嵌套向量配置
-		
-		RCC_APB1PeriphClockCmd(RCC_APB1Periph_PWR, ENABLE);
-		IWDG_ReloadCounter();
-		//TSC_StartCmd(ENABLE);          //开始扫描
-		
-		bsp_init();
-		DHT11_Init();
-		
+  LL_RCC_SetSysClkSource(LL_RCC_SYS_CLKSOURCE_PLL);
+  while (LL_RCC_GetSysClkSource() != LL_RCC_SYS_CLKSOURCE_STATUS_PLL);
+  LL_FLASH_SetLatency(LL_FLASH_LATENCY_3);
 
-		
-		 tx_kernel_enter(); 
-		
-		
-    while(1)
-    {
-       
-			  
-    }
+  // PCLK = 64 MHz
+  LL_RCC_SetAPB1Prescaler(LL_RCC_APB1_DIV_1);
+
+  // SYSCLK = 64 MHz
+  SystemCoreClockUpdate();
+
+  LL_Init1msTick(64000000);
 }
 
 
-			  
-			
-			
 
 
+
+// NVIC 初始化配置
+void NVIC_Configuration(void)
+{
+  LL_EXTI_InitTypeDef EXTI_InitStruct = {0};
+
+  NVIC_SetPriority(TIM6_LPTIM_IRQn, 0);
+  NVIC_EnableIRQ(TIM6_LPTIM_IRQn);
+
+  //NVIC_SetPriority(TIM17_IRQn, 0);
+  //NVIC_EnableIRQ(TIM17_IRQn);
+
+  NVIC_SetPriority(UART1_IRQn, 1);
+  NVIC_EnableIRQ(UART1_IRQn);
+}
+
+
+/* USER CODE BEGIN 0 */
+
+/* USER CODE END 0 */
+
+int main(void)
+{
+  RCC_Configuration();
+  GPIO_Configuration();
+  UART1_Configuration();
+  TIM6_Configuration(); 		 //TIM6基本定时配置
+  TIM17_Configuration(); 
+
+  IWDG_Configuration();
+  DMA_Configuration();
+  UART1_TX_RX_DMA_Init();
+
+
+  NVIC_Configuration();
+  /* USER CODE BEGIN 1 */
+    bsp_init();
+   tx_kernel_enter(); 
+  /* USER CODE END 1 */
+
+  while(1)
+  {
+    /* USER CODE BEGIN while */
+    
+    /* USER CODE END while */
+  }
+}
+
+/* USER CODE BEGIN 2 */
+
+/* USER CODE END 2 */

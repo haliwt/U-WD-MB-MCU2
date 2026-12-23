@@ -24,8 +24,8 @@ main_ref gpro_t;
 **************************************************************************************/
  void bsp_init(void)
  {
-  //LED_POWER_ON(); 
-   disp_second_f=1;
+  
+
 
 	
 #if(Enable_EventRecorder == 1)  
@@ -94,60 +94,6 @@ main_ref gpro_t;
 ---前提条件：-
 ---说    明：- 
 ---------------------------------------------------------------------------------*/
-void Task_beep_called_100ms(void)
-{
-    if(beep_times)
-	  {
-		    if(beep_times&0x01)
-		    {
-			      BEEP_ON();
-			
-			      if(beep_lenght>1)
-			      {
-				        beep_lenght--;
-			      }
-			      else 
-			      {
-				        if(beep_times>0)
-				        {
-					          beep_times--;
-				        }
-			      }		
-	       }
-		    else 
-		    {
-			      BEEP_OFF();
-			
-			      if(non_beep_length>1)
-			      {
-				        non_beep_length--;
-			      }
-			      else 
-			      {
-				        if(beep_times>1)//还有一声
-				        {
-					          beep_times--;
-					          non_beep_length=NON_BEEP_LENGTH_DEFAULT;
-					          beep_lenght=2;
-				        }
-				        else 
-				        {
-					          beep_times=0;//结束
-					          non_beep_length=0;
-					          beep_lenght=0;
-				        }
-			      }
-		    }	
-		}
-		else 
-	  {
-	      non_beep_length=0;
-		    beep_lenght=0;
-		    BEEP_OFF();
-	  }
-} 
-
-
 
 
 
@@ -211,15 +157,5 @@ uint32_t Get_Unique_ID_32bit(void)
     *Return Ref:NO
     *
 **********************************************************************/
-uint8_t bcc_check(const unsigned char *data, int len) 
-{
-    unsigned char bcc = 0;
-    for (int i = 0; i < len; i++) {
-        bcc ^= data[i];
-    }
-    return bcc;
-}
-
-
 
 

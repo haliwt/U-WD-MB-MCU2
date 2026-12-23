@@ -19,22 +19,39 @@ extern "C" {
 #endif
 
 /* Includes ------------------------------------------------------------------*/
+#include "ys32t031.h"
+#include "ys32t031_ll_utils.h"
+#include "ys32t031_ll_system.h"
+#include "ys32t031_ll_cortex.h"
+#include "ys32t031_ll_bus.h"
+#include "ys32t031_ll_adc.h"
+#include "ys32t031_ll_comp.h"
+#include "ys32t031_ll_crc.h"
+#include "ys32t031_ll_dma.h"
+#include "ys32t031_ll_exti.h"
+#include "ys32t031_ll_flash.h"
+#include "ys32t031_ll_gpio.h"
+#include "ys32t031_ll_i2c.h"
+#include "ys32t031_ll_iwdg.h"
+#include "ys32t031_ll_led.h"
+#include "ys32t031_ll_lptim.h"
+#include "ys32t031_ll_pwr.h"
+#include "ys32t031_ll_rcc.h"
+#include "ys32t031_ll_rtc.h"
+#include "ys32t031_ll_spi.h"
+#include "ys32t031_ll_tim.h"
+#include "ys32t031_ll_uart.h"
+#include "ys32t031_ll_vrefbuf.h"
+#include "ys32t031_ll_wwdg.h"
+#include "ys32t031_ll_tsc.h"
+
+#if defined(USE_FULL_ASSERT)
+#include "ys32_assert.h"
+#endif
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN includes */
-#include "ys32t031_ll_utils.h"
-#include "ys32t031_ll_gpio.h"
-#include "ys32t031_ll_rcc.h"
-#include "ys32t031_ll_bus.h"
-#include "ys32t031_ll_uart.h"
-#include "ys32t031_ll_system.h"
-#include "ys32t031_ll_exti.h"
-#include "ys32t031_ll_cortex.h"
-#include "ys32t031_ll_utils.h"
-#include "ys32t031_ll_pwr.h"
-#include "ys32t031_ll_dma.h"
-#include "ys32t031_ll_tim.h"
-#include "ys32t031_gpio.h"
+#include "gpio.h"
 
 /* USER CODE END includes */
 
@@ -45,9 +62,6 @@ extern "C" {
 
 /* Exported constants --------------------------------------------------------*/
 /* USER CODE BEGIN constants */
-#define OLDER_DISPLAY_MAINBOARD_S06   0       //
-#define OLDER_PCB   1                         //WT.EDIT 2026-11-25
-
 
 /* USER CODE END constants */
 
@@ -63,6 +77,8 @@ extern "C" {
 
 /* Private defines -----------------------------------------------------------*/
 
+
+
 /* USER CODE BEGIN Private defines */
 
 /* USER CODE END Private defines */
@@ -71,7 +87,5 @@ extern "C" {
 }
 #endif
 
-
-
-
 #endif /* __MAIN_H */
+

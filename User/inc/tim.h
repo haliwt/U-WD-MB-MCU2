@@ -17,21 +17,10 @@
 #endif
 
 #include "ys32t031.h"
-#include "main.h"
 
 
-
-extern void TIM1_Configuration(void);
-extern void TIM3_Configuration(void);
-extern void TIM6_Configuration(void);
-extern void TIM14_Configuration(void);
-void TIM16_Configuration(void);
-
-
-
-
-extern void ultra_sound_on(uint16_t us_duty);
-extern void ultra_sound_off(void);
+void TIM6_Configuration(void);
+void TIM17_Configuration(void);
 
 
 
