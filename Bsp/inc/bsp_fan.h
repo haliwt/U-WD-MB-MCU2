@@ -10,6 +10,9 @@
 
 void fan_run_state(void);
 
+void fan_wind_speed_full(void);
+
+
 
 void fan_stop(void);
 

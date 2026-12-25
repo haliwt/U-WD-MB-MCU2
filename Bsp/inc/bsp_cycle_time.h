@@ -84,6 +84,9 @@ void CycleTimer_Process(void);
   */
 void CycleTimer_GetRemainingMs(Cycle_Timer_T *timer);
 
+void CycleTimer_Countdown_Works(Cycle_Timer_T *timer);
+
+
 
 void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer);
 

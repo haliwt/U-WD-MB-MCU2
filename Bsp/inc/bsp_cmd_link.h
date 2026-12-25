@@ -31,5 +31,8 @@ void SendWifiData_olderCmd(uint8_t cmd,uint8_t data);//only send ox1F
 
 void sendData_to_threeData(uint8_t cmd,uint8_t data1,uint8_t data2,uint8_t data3);
 
+void sendData_Real_TimeHum(uint8_t hum,uint8_t temp);
+
+
 #endif 
 
