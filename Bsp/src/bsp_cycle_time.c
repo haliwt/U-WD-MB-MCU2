@@ -228,7 +228,7 @@ void CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 		  if(gpro_t.g_plasma_flag== true)PLASMA_ON();
 		  if(gpro_t.g_mouse_flag==true) ultra_sound_on();
 		  if(gpro_t.wifi_connected_success_flag == true){
-		    	wifiFan_Ctrl_Process();
+		    	fan_run_state();
 		  }
 		  else{
 			fan_wind_speed_full();
@@ -285,7 +285,7 @@ void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 		  if(gpro_t.g_plasma_flag== true)PLASMA_ON();
 		  if(gpro_t.g_mouse_flag==true) ultra_sound_on();
 		  if(gpro_t.wifi_connected_success_flag == true){
-		    	wifiFan_Ctrl_Process();
+		    	fan_run_state();//wifiFan_Ctrl_Process();
 		  }
 		  else{
 			fan_wind_speed_full();

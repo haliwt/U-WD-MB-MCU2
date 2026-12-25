@@ -41,7 +41,7 @@ void fan_run_state(void)
      if(gpro_t.g_power_flag == false || cycle_timer_t.wr_rest_ten_minutes_flag == true) return;
 
        if(gpro_t.wifi_connected_success_flag == true){
-             wifiFan_Ctrl_Process();
+             fan_run_state();//wifiFan_Ctrl_Process();
 	     }
 		 else{
 		

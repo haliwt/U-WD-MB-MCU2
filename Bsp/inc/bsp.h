@@ -48,6 +48,7 @@
 
 
 
+
 #include "bsp_threadx.h"
 
 
@@ -113,6 +114,7 @@ typedef struct _main_ref{
  bool  wifi_led_fast_blink; 
  bool  connect_wifi_state;
  bool  rx_tencent_data_success;
+ bool  wifi_check_net_f;
  /*wifi ref end*/
 
 

@@ -494,14 +494,18 @@ static void handler_repeat_link_net(void)
 		
 	if(gpro_t.is_doing_connet_wifi_flag== false &&	gpro_t.wifi_linking_tencent_flag ==0){
 		
-#if DEBUG_ENABLE
+#if DEBUG_ENABLE_FLAG
 		printf("reconnection wifi ! \n\r");
 #endif 
-		automatic_network_reconnection();
-       
+	 
+
+       wifi_check_ifnot_link_net_handler();
+
+	  
+      
        if(gpro_t.wifi_connected_success_flag ==0 && gpro_t.is_doing_connet_wifi_flag ==0){
 		
-          //auto_connect_wifi_handler();//InitWifiModule();
+          automatic_network_reconnection();
           gpro_t.dc_connect_net_step=0;
 	
 	 

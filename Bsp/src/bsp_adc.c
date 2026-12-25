@@ -31,6 +31,7 @@ uint16_t ADC_Read_IN2_Raw(void)
  * @brief  读取 PA0 (ADC_IN2) 电压值（单位：mV，假设参考电压 VDDA = 3300mV）
  * @retval 电压值 (mV)，失败返回 0xFFFF
  */
+
 uint16_t ADC_Read_IN2_Voltage_mV(void)
 {
     uint16_t raw = ADC_Read_IN2_Raw();

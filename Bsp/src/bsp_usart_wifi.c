@@ -4,7 +4,7 @@ uint8_t TCMQTTRCVPUB[40];
 
 uint8_t rx_app_timer_power_on_flag;
 
-uint8_t wifi_check_net_f;
+
 
 uint8_t rx_wifi_counter;
 
@@ -111,15 +111,15 @@ void usart2_rx_callback_invoke(uint8_t data)
 	
 	 	  wifi_t.rx_inputBuf[0] =data;
 	 	
-		  if(wifi_check_net_f ==1){
+		  if(gpro_t.wifi_check_net_f ==1){
 
 		       wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter] =wifi_t.rx_inputBuf[0];
 		     gpro_t.rx_wifi_data_counter++;
                   
-				if(gpro_t.rx_wifi_data_counter  > 20  && *wifi_t.rx_inputBuf==0x0A && wifi_check_net_f ==1){
+				if(gpro_t.rx_wifi_data_counter  > 20  && *wifi_t.rx_inputBuf==0x0A && gpro_t.wifi_check_net_f ==1){
                     
              
-				    wifi_check_net_f =2;
+				    gpro_t.wifi_check_net_f =2;
 				    gpro_t.rx_wifi_data_counter =0;
 
 				}		
@@ -806,13 +806,13 @@ void Wifi_Rx_InputInfo_Handler(void)
   else if(strstr((char*)wifi_t.rx_data_array,"+TCMQTTDISCON")){
 
     gpro_t.wifi_connected_success_flag=0;//gpro_t.wifi_connected_success_flag=0;//wifi_t.esp8266_login_cloud_success =0;
-    //wifi_t.get_rx_beijing_time_enable=0;
+ 
     gpro_t.wifi_linking_tencent_flag = 1;//wifi_t.linking_tencent_cloud_doing=1;//wifi_t.linking_tencent_cloud_doing=1; //release this flag. usart
   }
   else if(strstr((char*)wifi_t.rx_data_array,"+TCSAP:WIFI_CONNECT_FAILED")){
 
     gpro_t.wifi_connected_success_flag=0;//wifi_t.esp8266_login_cloud_success =0;
-    //wifi_t.get_rx_beijing_time_enable=0;
+   
     gpro_t.wifi_linking_tencent_flag = 1;//wifi_t.linking_tencent_cloud_doing=1;//wifi_t.linking_tencent_cloud_doing=1; //release this flag. usart
     }
 
@@ -871,6 +871,7 @@ void send_usart2_data(const uint8_t *pdata, uint8_t length)
 /* 建议定义为 static 全局数组，确保 DMA 后台搬运期间内存绝对安全有效 */
 static uint8_t s_uart2_tx_dma_buf[256];
 
+
 void send_usart2_data(const uint8_t *pdata, uint8_t length)
 {
     /* 1. 安全边界检查 */
@@ -909,13 +910,13 @@ void send_usart2_data(const uint8_t *pdata, uint8_t length)
 
 /********************************************************************************
 	*
-	*Functin Name:void Reconnection_Wifi_Order(void)
+	*Functin Name:void automatic_network_reconnection(void)
 	*Functin :
 	*Input Ref: NO
 	*Return Ref:NO
 	*
 ********************************************************************************/
-void Reconnection_Wifi_Order(void)
+void automatic_network_reconnection(void)
 {
     static uint32_t wait_timeout = 0; // 新增：用于非阻塞等待的时间戳
 
@@ -923,7 +924,7 @@ void Reconnection_Wifi_Order(void)
     if (tx_time_get() < wait_timeout) {
         return; 
     }
-    wifi_check_net_f = 1;
+    gpro_t.wifi_check_net_f = 1;
 	gpro_t.rx_wifi_data_counter =0;
 	send_usart2_data((const uint8_t*)"AT+TCMQTTSTATE?\r\n", strlen("AT+TCMQTTSTATE?\r\n"));
     wait_timeout = tx_time_get() + 20; //10ms*20 = 200ms
@@ -934,8 +935,8 @@ uint8_t mqtt_status;
 void wifi_check_ifnot_link_net_handler(void)
 {
    
-   if(wifi_check_net_f ==2){
-	    wifi_check_net_f++;
+   if(gpro_t.wifi_check_net_f ==2){
+	    gpro_t.wifi_check_net_f++;
 
 	 char *p = strstr((const  char *)wifi_t.rx_check_wifi, "+TCMQTTSTATE:");
 	  if (p != NULL) {

@@ -20,6 +20,7 @@ void get_beijing_thime_handler(void);
 void works_run_two_hours_state(void);
 
 
+void automatic_network_reconnection(void);
 
 #endif 
 
