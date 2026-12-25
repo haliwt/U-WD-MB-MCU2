@@ -6,12 +6,30 @@ uint8_t rx_app_timer_power_on_flag;
 
 uint8_t wifi_check_net_f;
 
-
-
-
-
-
 uint8_t rx_wifi_counter;
+
+
+typedef enum
+{
+    WIFI_EVT_NONE = 0,
+    OPEN_ON_ITEM,
+    OPEN_OFF_ITEM,
+    PTC_ON_ITEM,
+    PTC_OFF_ITEM,
+    ANION_ON_ITEM,
+    ANION_OFF_ITEM,
+    SONIC_ON_ITEM,
+    SONIC_OFF_ITEM,
+    STATE_TIMER_MODEL_ITEM,
+    STATE_AI_MODEL_ITEM,
+    TEMPERATURE_ITEM=11,
+    FAN_ITEM=12,
+    WIFI_EVT_MAX
+} wifi_event_t;
+
+
+
+
 
 
 typedef struct PROCESS_T{
@@ -108,26 +126,19 @@ void usart2_rx_callback_invoke(uint8_t data)
 
 				
           }
-		  else if(rx_wifi_data_success==0){
+		  else if(gpro_t.rx_tencent_data_success==0){
 			  wifi_t.rx_data_array[gpro_t.rx_wifi_data_counter] =wifi_t.rx_inputBuf[0];
 		      gpro_t.rx_wifi_data_counter++;
-			  if(*wifi_t.rx_inputBuf==0x0A &&  rx_wifi_data_success==0 && gpro_t.rx_wifi_data_counter > 10) // 0x0A = "\n"
+			  if(*wifi_t.rx_inputBuf==0x0A &&  gpro_t.rx_tencent_data_success==0 && gpro_t.rx_wifi_data_counter > 10) // 0x0A = "\n"
 			  {
-	             rx_wifi_data_success=1;
+	             gpro_t.rx_tencent_data_success=1;
 				 wifi_t.rx_recoder_counter=gpro_t.rx_wifi_data_counter;
 				 gpro_t.rx_wifi_data_counter=0;
 				 
 				
 			   }
 	 	  }
-       #if 1
-		  if(rx_wifi_data_success > 2){
-			rx_wifi_data_success=0;
-			 gpro_t.rx_wifi_data_counter=0;
-		   
-		  }
-		  if(wifi_t.received_data_from_tencent_cloud > 100)wifi_t.received_data_from_tencent_cloud=0;
-		 #endif 
+ 
 	 
 	 break;
 	 }
@@ -147,8 +158,8 @@ void Parse_Tencent_Data(void)
 	char *p =  NULL;
 	char *p1 = NULL;
 	static uint8_t rc_counter = 0;
-	 if(rx_wifi_data_success==1){
-	   rx_wifi_data_success=0;
+	 if(gpro_t.rx_tencent_data_success==1){
+	   gpro_t.rx_tencent_data_success=0;
       
 
 		
@@ -160,13 +171,12 @@ void Parse_Tencent_Data(void)
 
             if(strstr((const char *)wifi_t.rx_data_array, "\"sonic\":1"))
 		    {
-		        Ultra_Sound_open_f =1;
+		        
 				gpro_t.phone_app_timer_power_on_flag= 1;
 				gpro_t.wifi_connected_success_flag =1;
 		    }
 			else if(strstr((const char *)wifi_t.rx_data_array, "\"sonic\":0")){
 
-			     Ultra_Sound_open_f= 0;
 				 gpro_t.phone_app_timer_power_on_flag= 1;
 			     gpro_t.wifi_connected_success_flag =1;
 
@@ -208,13 +218,13 @@ void Parse_Tencent_Data(void)
 			}
           #else  
 		    if(strstr((const char *)wifi_t.rx_data_array, "\"ptc\":0")){
-				PTC_heat_open_f =0; 
+			
 				gpro_t.ptc_manual_off_lock_flag = 1;
 		        gpro_t.phone_app_timer_power_on_flag= 1;
 				gpro_t.wifi_connected_success_flag =1;
 			}
 			else if(strstr((const char *)wifi_t.rx_data_array, "\"ptc\":1")){
-				PTC_heat_open_f =1; 
+			
 				gpro_t.ptc_manual_off_lock_flag = 0;
 			    gpro_t.phone_app_timer_power_on_flag= 1;
 				gpro_t.wifi_connected_success_flag =1;
@@ -295,7 +305,7 @@ void Parse_Tencent_Data(void)
     }
 	else if(strstr((const char *)wifi_t.rx_data_array,"\"sonic\":0") && gpro_t.g_power_flag == 1){  // {//if(strstr((char *)wifi_t.rx_data_array,"sonic\":0")){
        
-            Ultra_Sound_open_f =0;// esp_t.gUlransonic=0;
+           // Ultra_Sound_open_f =0;// esp_t.gUlransonic=0;
             
 			wifi_t.rx_data_array[0]='\0';
 
@@ -310,7 +320,7 @@ void Parse_Tencent_Data(void)
     }
     else if(strstr((const char *)wifi_t.rx_data_array,"\"sonic\":1") && gpro_t.g_power_flag == 1){//else if(strstr((char *)wifi_t.rx_data_array,"sonic\":1")){ 
        
-            Ultra_Sound_open_f = 1;//esp_t.gUlransonic=1;
+           // Ultra_Sound_open_f = 1;//esp_t.gUlransonic=1;
             
 			wifi_t.rx_data_array[0]='\0';
 	        memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
@@ -325,7 +335,7 @@ void Parse_Tencent_Data(void)
     }
 	else if(strstr((const char *)wifi_t.rx_data_array,"\"state\":1") && gpro_t.g_power_flag == 1){
           
-            AI_led_open_f = 1;//esp_t.gModel=1;
+          
             
 			wifi_t.rx_data_array[0]='\0';
 	        memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
@@ -339,7 +349,7 @@ void Parse_Tencent_Data(void)
     }
     else if(strstr((const char *)wifi_t.rx_data_array,"\"state\":2") && gpro_t.g_power_flag == 1){
         
-            AI_led_open_f = 0; //esp_t.gModel=2;
+            
             
 			wifi_t.rx_data_array[0]='\0';
 	        memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
@@ -354,7 +364,7 @@ void Parse_Tencent_Data(void)
 	 if((p=strstr((const char *)wifi_t.rx_data_array,"\"find\":"))!=NULL && gpro_t.g_power_flag == 1){ //fan){
 
 
-		   fan_speed_level =  atoi(p + 7);
+		   gpro_t.fan_speed_level =  atoi(p + 7);
 		   wifi_t.rx_data_array[0]='\0';
 	        memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
 		   wifi_t.wifi_rx_signal_f= FAN_ITEM;
@@ -395,15 +405,15 @@ void Parse_Tencent_Data(void)
 
 		if(strstr((const char*)wifi_t.rx_data_array, "+TCMQTTCONN:FAIL,202") != NULL){
 
-                 if(gpro_t.time_2m_f > 1){
-				 	 gpro_t.time_2m_f = 0;
+                
+			
 					 gpro_t.wifi_connected_success_flag  = 0;
 					 gpro_t.dc_connect_net_step = 0;
 					 gpro_t.wifi_off_step=0;
 				     gpro_t.wifi_run_step = 0;
 				     gpro_t.wifi_connected_success_flag =0;
 					 gpro_t.phone_app_timer_power_on_flag = 0;
-                 }
+                 
                 return ;
 				
 		}
@@ -427,10 +437,10 @@ static void evt_open_on(void)
         MqttData_Publish_SetOpen(1);
 		tx_thread_sleep(20);
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x20, 0x01);
-			tx_thread_sleep(10);
-        }
+      
+         SendWifiData_To_Cmd(0x20, 0x01);
+		 tx_thread_sleep(2);
+        
 
         wifi_t.wifi_rx_signal_f = 0xfe;
     }
@@ -444,10 +454,10 @@ static void evt_open_off(void)
         gpro_t.g_power_flag = 0;
         System_Status_PowerOff();
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x20, 0x00);
-            tx_thread_sleep(10);
-        }
+        
+           SendWifiData_To_Cmd(0x20, 0x00);
+            tx_thread_sleep(2);
+        
 
         MqttData_Publish_PowerOff_Ref();
 		tx_thread_sleep(20);
@@ -460,19 +470,19 @@ static void evt_ptc_on(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
-        PTC_heat_open_f = 1;
+        beep_short_beep();//BEEP_ON();
+        gpro_t.g_dry_flag = 1;
         gpro_t.ptc_manual_off_lock_flag = 0;
 
-        LED_PTC_ON();
-        RELAY_ON();
+        if(cycle_timer_t.wr_new_rest_ten_minutes_flag == false && gpro_t.fan_warning_flag == false){
+           PTC_ON();//RELAY_ON();
 
-        key_input_temp_f = 1;
-
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x02, 0x01);
-			tx_thread_sleep(10);
         }
+
+    
+        SendWifiData_To_Cmd(0x02, 0x01);
+	    tx_thread_sleep(2);
+        
 
         MqttData_Publish_SetPtc(1);
 	
@@ -485,19 +495,20 @@ static void evt_ptc_off(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
-        PTC_heat_open_f = 0;
+        beep_short_beep();//BEEP_ON();
+        gpro_t.g_dry_flag = false;
+      
         gpro_t.ptc_manual_off_lock_flag = 1;
 
-        LED_PTC_OFF();
-        RELAY_OFF();
+       // LED_PTC_OFF();
+        PTC_OFF();//RELAY_OFF();
 
-        key_input_temp_f = 1;
+       // key_input_temp_f = 1;
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x02, 0x00);
-		   tx_thread_sleep(10);
-        }
+  
+         SendWifiData_To_Cmd(0x02, 0x00);
+		 tx_thread_sleep(2);
+        
 
         MqttData_Publish_SetPtc(0);
 	
@@ -510,15 +521,15 @@ static void evt_anion_on(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
+        beep_short_beep();//BEEP_ON();
         gpro_t.g_plasma_flag = 1;
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x03, 0x01);
-			tx_thread_sleep(10);
-        }
-	   Plasma_Ctrl();
-      //Ultra_Sound_Ctrl();
+ 
+         SendWifiData_To_Cmd(0x03, 0x01);
+	     tx_thread_sleep(2);
+        if(cycle_timer_t.wr_new_rest_ten_minutes_flag == false && gpro_t.fan_warning_flag == false){
+	      Plasma_Ctrl();
+       	}
 
         MqttData_Publish_SetPlasma(1);
 		
@@ -532,14 +543,14 @@ static void evt_anion_off(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
+        beep_short_beep();//BEEP_ON();
         gpro_t.g_plasma_flag = 0;
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x03, 0x00);
+        
+         SendWifiData_To_Cmd(0x03, 0x00);
 
-		   tx_thread_sleep(10);
-       }
+		  tx_thread_sleep(2);
+       
        Plasma_Ctrl();
       //Ultra_Sound_Ctrl();
         MqttData_Publish_SetPlasma(0);
@@ -553,15 +564,16 @@ static void evt_sonic_on(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
-        Ultra_Sound_open_f = 1;
-
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x04, 0x01);
-			tx_thread_sleep(10);
+        beep_short_beep();//BEEP_ON();
+        //Ultra_Sound_open_f = 1;
+         gpro_t.g_mouse_flag = true;
+    
+         SendWifiData_To_Cmd(0x04, 0x01);
+		  tx_thread_sleep(2);
+        
+        if(cycle_timer_t.wr_new_rest_ten_minutes_flag == false){ 
+        	Ultra_Sound_Ctrl();
         }
-            // Plasma_Ctrl();
-        Ultra_Sound_Ctrl();
         MqttData_Publish_SetUltrasonic(1);
 		
 
@@ -573,16 +585,15 @@ static void evt_sonic_off(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
-        Ultra_Sound_open_f = 0;
+        beep_short_beep();//BEEP_ON();
+       
+		 gpro_t.g_mouse_flag = false;
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Cmd(0x04, 0x00);
+      
+         SendWifiData_To_Cmd(0x04, 0x00);
 
-		tx_thread_sleep(10);
+		tx_thread_sleep(2);
 
-        	}
-         //    Plasma_Ctrl();
         Ultra_Sound_Ctrl();
         MqttData_Publish_SetUltrasonic(0);
 
@@ -594,18 +605,19 @@ static void evt_timer_mode(void)
 {
     if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
-        AI_led_open_f = 0;
+        beep_short_beep();//BEEP_ON();
+        gpro_t.g_ai_flag = 0;
 
-        LED_AI_OFF();
-        disp_set_hours_time_f = 1;
-        time_set_hours_counter = 0;
+        //LED_AI_OFF();
+        //disp_set_hours_time_f = 1;
+        //time_set_hours_counter = 0;
 
-        if (disp_second_f == 1){
-			tx_thread_sleep(10);
-            SendWifiData_To_Cmd(0x27, 0x02);
+       
+		
+         SendWifiData_To_Cmd(0x27, 0x02);
+		 tx_thread_sleep(2);
 
-        }
+        
 
         MqttData_Publish_AitState(2);
 	
@@ -623,10 +635,10 @@ static void evt_ai_mode(void)
         key_mode_short_handler();
        
 
-        if (disp_second_f == 1){
+        
             SendWifiData_To_Cmd(0x27, 0x01);
-			tx_thread_sleep(10);//wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);
-        }
+			tx_thread_sleep(2);//wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);
+        
 
         MqttData_Publish_AitState(1);
 		
@@ -640,23 +652,23 @@ static void evt_temperature(void)
   
 	if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
+        beep_short_beep();//BEEP_ON();
 
         gpro_t.ptc_manual_off_lock_flag = 0;
-        set_temperature_value_f = 1;
-        key_input_temp_f = 4;
-        time_1s_counter = 0;
+        gpro_t.set_temperature_value_flag = 1;
+        //key_input_temp_f = 4;
+        //time_1s_counter = 0;
 
-        if (disp_second_f == 1){
-            SendWifiData_To_Data(0x2A, gpro_t.set_up_temperature_value);
-			tx_thread_sleep(10);
-        }
+      
+         SendWifiData_To_Data(0x2A, gpro_t.set_up_temperature_value);
+		 tx_thread_sleep(10);
         
-		direct_compare_set_temp_value();
+        
+		//direct_compare_set_temp_value();
 
         MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
 		
-		if(PTC_heat_open_f==1){//WT.EDIT 2026-07-03
+		if(gpro_t.g_mouse_flag==1){//WT.EDIT 2026-07-03
 			MqttData_Publish_SetPtc(1);
 		}
 		else{
@@ -673,16 +685,10 @@ static void evt_fan(void)
 
 	if (gpro_t.g_power_flag == 1)
     {
-        BEEP_ON();
-		wifiFan_Ctrl_Process();
-        MqttData_Publis_SetFan(fan_speed_level);
+        beep_short_beep();//BEEP_ON();
+		fan_run_state();
+        MqttData_Publis_SetFan(gpro_t.fan_speed_level);
 		
-
-		#if 1
-
-		 printf("fan_speed_level = %d \r\n",fan_speed_level);
-
-		#endif 
 
         wifi_t.wifi_rx_signal_f = 0xfe;
     }
@@ -768,7 +774,7 @@ void Wifi_Rx_InputInfo_Handler(void)
 
     //  wifi_t.esp8266_login_cloud_success =0;
     gpro_t.wifi_connected_success_flag=0;
-    key_net_config_f =0;//key_net_config_f=0;   //WT.EDIT .2024.07.31
+   // key_net_config_f =0;//key_net_config_f=0;   //WT.EDIT .2024.07.31
 
     //wifi_t.linking_tencent_cloud_doing=1; //release this flag. usart
     gpro_t.wifi_linking_tencent_flag = 0;//wifi_t.linking_tencent_cloud_doing=0;
@@ -791,7 +797,7 @@ void Wifi_Rx_InputInfo_Handler(void)
   else if(strstr((char*)wifi_t.rx_data_array,"+TCMQTTCONN:FAIL,202")){
 
     gpro_t.wifi_connected_success_flag=0;//gpro_t.wifi_connected_success_flag=0; //wifi_t.esp8266_login_cloud_success =0;
-    key_net_config_f =0;//key_net_config_f=0;   //WT.EDIT .2024.07.31
+   // key_net_config_f =0;//key_net_config_f=0;   //WT.EDIT .2024.07.31
 
     gpro_t.wifi_linking_tencent_flag = 1 ;//wifi_t.linking_tencent_cloud_doing=1;//wifi_t.linking_tencent_cloud_doing=1; //release this flag. usart
 
@@ -874,7 +880,7 @@ void send_usart2_data(const uint8_t *pdata, uint8_t length)
     }
 
     /* 2. 等待上一次 DMA 搬运完成（防止前一次数据还没发完就被覆盖） */
-    while (LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2) && (LL_DMA_GetDataLength(DMA, LL_DMA_CHANNEL_2) > 0))
+    while (LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && (LL_DMA_GetDataLength(DMA, LL_DMA_CHANNEL_4) > 0))
     {
     }
     /* 确保串口硬件移位寄存器也把最后一字节发完（可选，防粘包或丢尾字节） */
@@ -886,16 +892,16 @@ void send_usart2_data(const uint8_t *pdata, uint8_t length)
     memcpy(s_uart2_tx_dma_buf, pdata, length);
 
     /* 4. 关闭通道并清除标志位，准备重新配置 */
-    LL_DMA_DisableChannel(DMA, LL_DMA_CHANNEL_2);
+    LL_DMA_DisableChannel(DMA, LL_DMA_CHANNEL_4);
     LL_DMA_ClearFlag_TC2(DMA);
     LL_UART_ClearFlag_TC(UART2);
 
     /* 5. 更新本次发送的内存源地址和数据长度 */
-    LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_2, (uint32_t)s_uart2_tx_dma_buf);
-    LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_2, length);
+    LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_4, (uint32_t)s_uart2_tx_dma_buf);
+    LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_4, length);
 
     /* 6. 使能 DMA 通道，启动后台硬件发送（函数立刻返回，不阻塞 CPU） */
-    LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_2);
+    LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_4);
 }
 
 
@@ -923,10 +929,11 @@ void Reconnection_Wifi_Order(void)
     wait_timeout = tx_time_get() + 20; //10ms*20 = 200ms
   
 }
+uint8_t mqtt_status;
 
 void wifi_check_ifnot_link_net_handler(void)
 {
- 
+   
    if(wifi_check_net_f ==2){
 	    wifi_check_net_f++;
 

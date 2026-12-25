@@ -17,6 +17,8 @@ void power_off_peripheral_handler(void);
 
 void get_beijing_thime_handler(void);
 
+void works_run_two_hours_state(void);
+
 
 
 #endif 

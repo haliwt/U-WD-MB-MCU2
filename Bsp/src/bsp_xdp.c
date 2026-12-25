@@ -13,6 +13,7 @@
 #define ACK_SUCCESS 0x00U
 #define ACK_FAILURE 0x01U
 
+CMD_RETRY_T  g_cmd_retry;
 
 
 #if 0
@@ -940,8 +941,7 @@ static void on_cmd_ultrasonic(const uint8_t *pddata)
 
 	}
 }
-//0x05 : 连接wifi 指令
-case  0x05: // link wifi command
+//0x05 : 连接wifi 指令 link wifi command
 static void on_cmd_wifi(const uint8_t *pddata)
 {
 
@@ -1086,9 +1086,9 @@ static void on_cmd_two_works(const uint8_t *pdata)
 
 	}
 
-	}
-	  
 }
+	  
+
 
 // 0x1E: 接收风速挡位数据
 static void on_cmd_fan_speed(const uint8_t *pddata)
@@ -1268,7 +1268,7 @@ static void on_ack_power(const uint8_t *pdata)
         if (gpro_t.g_power_flag == false) {
             gon_t.on_step = 0;
             gpro_t.g_power_flag = true;
-            power_on_led_handler();
+            //power_on_led_handler();
         }
     } 
     else if ((state == 0x00U) || (state == 0x02U)) 
@@ -1277,14 +1277,23 @@ static void on_ack_power(const uint8_t *pdata)
         if (gpro_t.g_power_flag == true) {
             gon_t.off_step = 0;
             gpro_t.g_power_flag = false;
-            power_off_led_handler();
+            //power_off_led_handler();
         }
     }
 }
 
-void on_ack_wifi(void) 
+void on_ack_wifi(const uint8_t *pdata) 
 {
 
+	uint8_t state = pdata[4];
+	if (state == 0x01U) 
+    {
+        gpro_t.link_wifi_step =0;
+		 gpro_t.wifi_connected_success_flag= false ;
+		
+		 gpro_t.g_timer_wifi_counter =0;
+		 gpro_t.is_doing_connet_wifi_flag = true;  
+    } 
 
 
 }
@@ -1302,7 +1311,7 @@ static const ack_route_t k_ack_routes[] = {
     // { 0x02U, on_ack_ptc        }, // 预留：PTC 应答
     // { 0x03U, on_ack_plasma     }, // 预留：等离子应答
     // { 0x04U, on_ack_ultrasonic }, // 预留：超声波应答
-     { 0x05U, on_ack_wifi       }, // 预留：Wi-Fi 配网应答
+       { 0x05U, on_ack_wifi       }, // 预留：Wi-Fi 配网应答
     // { 0x10U, on_ack_0x10       }, // 预留：0x10 应答
     // { 0x1CU, on_ack_time       }, // 预留：时间同步应答
 };
@@ -1316,7 +1325,7 @@ void parse_copy_cmd_or_data_handler(uint8_t *pdata)
     uint8_t orig_cmd = pdata[3]; // 获取应答对应的原命令字
 
     // 1. 通用逻辑：只要收到当前等待命令的应答，统一取消 200ms 重发监控（适配所有按键）
-    if (g_cmd_retry.wait_ack_flag && (orig_cmd == g_cmd_retry.cmd)) {
+    if (g_cmd_retry.wait_ack_flag && (orig_cmd == g_cmd_retry.retry_cmd)) {
         g_cmd_retry.wait_ack_flag = false;
         g_cmd_retry.retry_count   = 0U;
     }

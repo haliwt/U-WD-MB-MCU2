@@ -377,7 +377,7 @@ void wifi_power_on_handler(void)
 		 
 	 case 7:
 			 
-		if(gpro_t.wifi_connected_success_flag ==1  && soft_version == 0){ //WT.EDIT 2026.02.27
+		if(gpro_t.wifi_connected_success_flag ==1  && gpro_t.soft_version == 0){ //WT.EDIT 2026.02.27
 
 			sw_flag = sw_flag ^ 0x01;
 			if(sw_flag == 1){
@@ -530,7 +530,7 @@ void wifi_power_off_handler(void)
 		 case 4:
 				
 			
-			if(gpro_t.wifi_connected_success_flag ==1	&& soft_version == 0){ //WT.EDIT 2026.02.27
+			if(gpro_t.wifi_connected_success_flag ==1	&& gpro_t.soft_version == 0){ //WT.EDIT 2026.02.27
 	
 			   sw_flag = sw_flag ^ 0x01;
 			   if(sw_flag == 1){
@@ -547,7 +547,7 @@ void wifi_power_off_handler(void)
 			   }
 	
 		   }
-		   else if(gpro_t.wifi_connected_success_flag ==0 && counter > 1 && soft_version ==0){ //WT.EDIT 2026.02.27
+		   else if(gpro_t.wifi_connected_success_flag ==0 && counter > 1 && gpro_t.soft_version ==0){ //WT.EDIT 2026.02.27
 			  
 			   sw_flag = sw_flag ^ 0x01;
 			   if(sw_flag == 1){
@@ -570,7 +570,7 @@ void wifi_power_off_handler(void)
 	
 	     case 5:
 			
-			 if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.g_timer_wifi_counter =0;> 1){
+			 if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.g_timer_wifi_counter > 1){
 				   gpro_t.g_timer_wifi_counter =0;
 			   
 				   Update_Dht11_Totencent_Value();
@@ -620,7 +620,7 @@ static void Update_Dht11_Totencent_Value(void)
 	// dht11_read_data(&gctl_t.gDht11_temperature, &gctl_t.gDht11_humidity);
 
 
-	MqttData_Publis_ReadTempHum(gpro_t.dht11_temperature,humidity);
+	MqttData_Publis_ReadTempHum(gpro_t.dht11_temperature_value,gpro_t.dht11_humidity_value);
     tx_thread_sleep(20);//tx_thread_sleep(20);//delay_ms(200);//HAL_Delay(100);
 
 }
@@ -649,54 +649,53 @@ static void smartphone_timer_power_on_handler(void)
 	if(gpro_t.g_plasma_flag==1){ //Anion
 
 
-	if(disp_second_f == 1){
+	
 		SendWifiData_To_Cmd(0x03,0x01);
 	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10; //tx_thread_sleep(10);//delay_ms(100);
-		}
+		
 
 	}
 	else{
 	gpro_t.g_plasma_flag =0;
-	if(disp_second_f == 1){
+	
 		SendWifiData_To_Cmd(0x03,0x0);
 	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
-		}
+		
 	}
 
 
-	if(Ultra_Sound_open_f==1){
+	if(gpro_t.g_mouse_flag==1){
 
-	if(disp_second_f == 1){
-		SendWifiData_To_Cmd(0x04,0x01);
+        SendWifiData_To_Cmd(0x04,0x01);
 	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
-		}
+		
 	}
 	else {
-	Ultra_Sound_open_f=0;
-	if(disp_second_f == 1){
+	 gpro_t.g_mouse_flag = 0;//Ultra_Sound_open_f=0;
+	
 		SendWifiData_To_Cmd(0x04,0x0);
 	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10; //tx_thread_sleep(10);//delay_ms(100);
-		}
+		
 	}
 
 
 
-	if(PTC_heat_open_f==1){
+	if(gpro_t.g_dry_flag==1){
 
-	if(disp_second_f == 1){
+	
 		SendWifiData_To_Cmd(0x02,0x01);
 	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
-		}
+		
 	}
-	else if(PTC_heat_open_f  ==0){
+	else if(gpro_t.g_dry_flag ==0){
 		gpro_t.ptc_manual_off_lock_flag =1;
-		LED_PTC_OFF();
-		RELAY_OFF();
-		if(disp_second_f == 1){
+		
+		PTC_OFF();//RELAY_OFF();
+		
 			SendWifiData_To_Cmd(0x02,0x0);
 
 		    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;
-		}
+		
 
 	}
 

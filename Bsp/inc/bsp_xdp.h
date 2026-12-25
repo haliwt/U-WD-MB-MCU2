@@ -6,6 +6,18 @@
 
 #define UART1_RX_BUF_SIZE 64
 
+typedef struct RETRY_CMD{
+
+  uint8_t  retry_cmd;
+  bool  wait_ack_flag ;
+  uint8_t  retry_count;
+
+
+}CMD_RETRY_T;
+
+extern CMD_RETRY_T g_cmd_retry;
+
+
 
 
 uint8_t bcc_check(const uint8_t *data, int len) ;

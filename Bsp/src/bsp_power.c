@@ -554,7 +554,7 @@ static void handler_link_wifi(void)
 **/
 static void handler_wifi_get_beijing_time(void)
 {
-  if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1 || wifi_connected_success_f == false ) return ;
+  if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.wifi_connected_success_flag == false ) return ;
 
    get_beijing_thime_handler();
         	
@@ -570,7 +570,7 @@ static void handler_wifi_get_beijing_time(void)
 **/
 static void handler_report_wifi_tecent(void)
 {
-    if(wifi_connected_success_f ==1 &&  is_doing_connet_wifi_f ==0 ){
+    if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.is_doing_connet_wifi_flag ==0 ){
         
 	     Subscriber_Data_FromCloud_Handler();
 	     //tx_thread_sleep(20);
@@ -589,8 +589,8 @@ static void handler_report_wifi_tecent(void)
  ************************************************************************/
 static void power_off_handler(void)
 {
-   static uint8_t dc_on=0,fan_one_f=0;
-   static times_counter,switch_flag,time_1s_counter;
+   static uint8_t dc_on=0,fan_one_f=0,counter_r;
+   static uint8_t times_counter,switch_flag,time_1s_counter;
 
    static uint32_t wait_timeout = 0;
 
@@ -649,7 +649,7 @@ static void power_off_handler(void)
 		    
             
 			 gpro_t.gTimer_key_temp_timing=0;
-
+		}
              gon_t.off_step = 3;
 			
 
@@ -682,7 +682,7 @@ static void power_off_handler(void)
 				   
 			}
 
-        
+          
 		    gon_t.off_step = 5;
 
 		  break;
@@ -693,9 +693,9 @@ static void power_off_handler(void)
 
 		 
 
-			 if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.time_3s_f> 12 ){//10ms*800 =8000ms =8s
+			 if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.g_timer_1s_counter> 12 ){//10ms*800 =8000ms =8s
       
-			       gpro_t.time_3s_f =0;
+			       gpro_t.g_timer_1s_counter=0;
 				   Subscriber_Data_FromCloud_Handler();
 		    	   wait_timeout = tx_time_get() + 20 ;//tx_thread_sleep(20);//delay_ms(100);
 	    
@@ -709,7 +709,7 @@ static void power_off_handler(void)
             switch_flag = switch_flag ^ 0x01;
 		    if(gpro_t.wifi_connected_success_flag ==1 &&   gpro_t.gTimer_get_beijing_counter > 16){
 				 gpro_t.gTimer_get_beijing_counter = 0;
-				fan_warning_f = 0;
+				gpro_t.fan_warning_flag = 0;
 			    gpro_t.ptc_high_temperature_f =0;
 				if(switch_flag)
 			       Publish_Data_fan_Warning(0); //fan warning .
@@ -722,13 +722,15 @@ static void power_off_handler(void)
 		break;
 
 		case 8:
-			if(gpro_t.time_2s_f > 14 && gpro_t.wifi_connected_success_flag ==1 ){
-				gpro_t.time_2s_f=0;
+
+		     counter_r ++;
+			if(gpro_t.g_timer_1s_counter > 14 && gpro_t.wifi_connected_success_flag ==1 ){
+				gpro_t.g_timer_1s_counter=0;
                MqttData_Publish_PowerOff_Ref(); 
 			   wait_timeout = tx_time_get()+ 200;   
 			}
-			else if(setting_timing_second > 30 &&  gpro_t.wifi_connected_success_flag ==1){
-				setting_timing_second =0;
+			else if( counter_r > 30 &&  gpro_t.wifi_connected_success_flag ==1){
+				 counter_r =0;
 
                 get_beijing_thime_handler();
 
@@ -739,30 +741,6 @@ static void power_off_handler(void)
 
    }
 }
-/**
-  * @brief  outside connect display board control two hours times
-  * @note  
-  * @param: 
-  *
-**/
-void works_run_two_hours_state(void)
-{
-    static bool interval_10m_f = 0 ,interval_state=0; 
-
-
-	if(gpro_t.soft_version==0){ //compatile older version software .DATA.2026-12-07
-
-       CycleTimer_Countdown_Works(&cycle_timer_t); 
-    }
-	else{
-
-       new_CycleTimer_Countdown_Works(&cycle_timer_t);
-
-	}
-	
-}
-
-
 
 /**
   * @brief  
@@ -816,7 +794,7 @@ void power_on_off_handler(void)
 static void module_wifi_report_handler(void)
 {
     // å¦‚æžœç³»ç»Ÿå·²ç»æŠ¥è­¦ï¼Œæ¸…ç©ºä¸šåŠ¡æ ‡å¿—ï¼Œä¸è¿›è¡Œæ­£å¸¸ä¸ŠæŠ¥ï¼ˆæˆ–è€…åœ¨æ­¤å¤„å¢žåŠ ä¸ŠæŠ¥æŠ¥è­¦é”™è¯¯ç çš„é€»è¾‘ï¼‰
-    if (gpro_t.ptc_high_temperature_f == true || fan_warning_f == true) {
+    if (gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag == true) {
        
         return;
     }
@@ -829,7 +807,7 @@ static void module_wifi_report_handler(void)
     // ==========================================
     // ä¸šåŠ¡ 2ï¼šäº‘ç«¯çŠ¶æ€åŒæ­¥â€”â€”MQTT å±žæ€§ä¸ŠæŠ¥
     // ==========================================
-    if ( wifi_connected_success_f == true) {
+    if (gpro_t.wifi_connected_success_flag == true) {
         
         // PTC çŠ¶æ€æœ‰å˜åŠ¨åˆ™ä¸ŠæŠ¥
         if (ptc_default != gpro_t.g_dry_flag) {

@@ -34,6 +34,7 @@
 #include "bsp_xdp.h"
 #include "bsp_key_app.h"
 #include "bsp_tim.h"
+#include "bsp_dht11.h"
 #include "bsp_mqtt_iot.h"
 
 #include "bsp_usart_wifi.h"
@@ -111,6 +112,7 @@ typedef struct _main_ref{
  bool  is_doing_connet_wifi_flag;
  bool  wifi_led_fast_blink; 
  bool  connect_wifi_state;
+ bool  rx_tencent_data_success;
  /*wifi ref end*/
 
 
@@ -181,6 +183,7 @@ typedef struct _main_ref{
 
   volatile uint8_t g_timer_wifi_counter;
   volatile uint8_t gTimer_get_beijing_counter;
+  volatile uint8_t g_timer_1s_counter;
 
 }main_ref;
 

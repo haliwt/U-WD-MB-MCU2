@@ -1,5 +1,5 @@
-#ifndef __BSP_SENSOR_H
-#define __BSP_SENSOR_H
+#ifndef __BSP_DHT11_H
+#define __BSP_DHT11_H
 #include "main.h"
 
 

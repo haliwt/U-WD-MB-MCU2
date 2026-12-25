@@ -31,7 +31,7 @@ typedef struct {
  * // 设置温度并做边界检查
  * 
  **********************************************************************************/
-void set_temperature_value(int8_t delta) 
+void set_temperature_value_handler(int8_t delta) 
 {
      gpro_t.set_up_temperature_value   = gpro_t.set_up_temperature_value + delta;
 	 if (gpro_t.set_up_temperature_value < 20) gpro_t.set_up_temperature_value = 20;
@@ -235,7 +235,7 @@ void key_add_fun(void)
 	    case 3:
 		case 0:  // 设置温度增加
             
-            set_temperature_value(+1);
+            set_temperature_value_handler(+1);
 		   
 		    
             break;
@@ -270,7 +270,7 @@ void key_dec_fun(void)
         case 3:
 		case 0:  // 设置温度减少
           
-            set_temperature_value(-1);
+            set_temperature_value_handler(-1);
             break;
 
         case 1:  // 设置定时减少（每次减60分钟）
@@ -409,14 +409,12 @@ void mode_key_short_fun(void)
 }
 
 
-/*
-*********************************************************************************************************
+/**********************************************************************************************************
 *	函 数 名: void process_keys(void) 
 *	功能说明:
 *	形    参：无
 *	返 回 值: 按键代码
-*********************************************************************************************************
-*/
+**********************************************************************************************************/
 
 
 

@@ -201,4 +201,28 @@ void power_off_peripheral_handler(void)
 	
 }
 
+/**
+  * @brief  outside connect display board control two hours times
+  * @note  
+  * @param: 
+  *
+**/
+void works_run_two_hours_state(void)
+{
+    static bool interval_10m_f = 0 ,interval_state=0; 
+
+
+	if(gpro_t.soft_version==0){ //compatile older version software .DATA.2026-12-07
+
+       CycleTimer_Countdown_Works(&cycle_timer_t); 
+    }
+	else{
+
+       new_CycleTimer_Countdown_Works(&cycle_timer_t);
+
+	}
+	
+}
+
+
 

@@ -77,7 +77,7 @@ uint8_t gmode;
 **********************************************************************/
 void Mqtt_Value_Init(void)
 {
-    fan_speed_level=100;
+    gpro_t.fan_speed_level=100;
     gpro_t.set_up_temperature_value=40 ;
    	sg_info.open=1;
     sg_info.state=1;
@@ -93,13 +93,13 @@ static void Mqtt_Value_update_data(void)
 {
     
     sg_info.open = 1;
-	if(AI_led_open_f==1)gmode =1;
+	if(gpro_t.g_ai_flag==1)gmode =1;
 	sg_info.state = gmode;
-	sg_info.ptc  = PTC_heat_open_f;//esp_t.gDry;
+	sg_info.ptc  = gpro_t.g_dry_flag;//esp_t.gDry;
     //sg_info.ptc = g_dry_open_flag;
 	sg_info.anion = gpro_t.g_plasma_flag;
-	sg_info.sonic = Ultra_Sound_open_f;//esp_t.gUlransonic ;
-    sg_info.find = fan_speed_level;//esp_t.set_wind_speed_value;
+	sg_info.sonic = gpro_t.g_mouse_flag;//esp_t.gUlransonic ;
+    sg_info.find = gpro_t.fan_speed_level;//esp_t.set_wind_speed_value;
     //if(esp_t.set_temperature_value <20)esp_t.set_temperature_value = 20;
 	//else if(esp_t.set_temperature_value > 40)esp_t.set_temperature_value = 40;
 	sg_info.set_temperature = gpro_t.set_up_temperature_value;
@@ -766,7 +766,7 @@ void link_wifi_net_handler(void)
              if(gpro_t.wifi_connected_success_flag==1){
 			
 	           
-                LED_WIFI_ON();
+               
 
 			   MqttData_Publish_SetOpen(0x01);
 			   
@@ -786,12 +786,9 @@ void link_wifi_net_handler(void)
 				  gpro_t.link_wifi_step = 0xfe;
                 
 				  	SendData_Set_Command(0x1F,0);//SendWifiData_To_Data(0x1F,0x00) ;	 //Link wifi net is fail .WT.EDTI .2024.08.31
-                    
+                    tx_thread_sleep(2);
 				  
-                  
-                  	
-                  
-                }
+                 }
                 
                }
 
@@ -801,11 +798,11 @@ void link_wifi_net_handler(void)
 
            
             Subscriber_Data_FromCloud_Handler();//MqttData_Publish_SetOpen(0x01);
-	        gpro_t //gpro_t.wifi_run_step=0; //WT.EDIT 2026-05-15
+	        gpro_t.wifi_run_step=0; //WT.EDIT 2026-05-15
 	        gpro_t.link_wifi_step = 0xfe;
 	       
 
-             gpro_t.time_1m_wifi_f=0;
+            
 
             break;
 
