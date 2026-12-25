@@ -64,7 +64,7 @@ void set_temperature_value(int8_t delta)
 *******************************************************/
 void adjust_timer_minutes(int8_t delta_min) 
 {
-    
+  #if 0 
     gpro_t.timer_dispTime_minutes=0;
     gpro_t.timer_dispTime_hours += delta_min;//gpro_t.timer_dispTime_minutes
 
@@ -78,7 +78,7 @@ void adjust_timer_minutes(int8_t delta_min)
 	gpro_t.hours_two_decade_bit    = gpro_t.timer_dispTime_hours / 10;
     gpro_t.hours_two_unit_bit      = gpro_t.timer_dispTime_hours % 10;
   
-
+ #endif 
 
 	
 
@@ -145,13 +145,13 @@ void plasma_key_handler(void)
             gpro_t.g_plasma_flag= false;
             SendData_Set_Command(0x03, 0x00);
 		    tx_thread_sleep(2);
-            LED_PLASMA_OFF();
+            //LED_PLASMA_OFF();
             //gpro_t.send_ack_cmd = check_ack_plasma_off;
         } else {
             gpro_t.g_plasma_flag= true;
             SendData_Set_Command(0x03, 0x01);
 			tx_thread_sleep(2);
-            LED_PLASMA_ON();
+            //LED_PLASMA_ON();
            // gpro_t.send_ack_cmd = check_ack_plasma_on;
         }
        
@@ -173,14 +173,14 @@ void dry_key_handler(void)
 			tx_thread_sleep(2);
             gpro_t.g_dry_flag = 1;
             gpro_t.g_manual_shutoff_dry_flag = 0;
-            LED_DRY_ON();
+            //LED_DRY_ON();
         } 
 		else if(gpro_t.g_dry_flag == 1){
             SendData_Set_Command(0x02, 0x00);//sendCommandAndAck(dry_cmd, 0x00, check_ack_ptc_off);
 			tx_thread_sleep(2);
             gpro_t.g_dry_flag = 0;
             gpro_t.g_manual_shutoff_dry_flag = 1; // 手动关闭后不再自动开启
-            LED_DRY_OFF();
+            //LED_DRY_OFF();
         }
   
 }
@@ -200,7 +200,7 @@ void mouse_key_handler(void)
             SendData_Set_Command(0X04, 0x01);
             tx_thread_sleep(2);
             gpro_t.g_mouse_flag = 1;
-            LED_MOUSE_ON();
+            //LED_MOUSE_ON();
            // gpro_t.send_ack_cmd = check_ack_mouse_on;  // 假设有对应的反馈类型
            
 
@@ -209,7 +209,7 @@ void mouse_key_handler(void)
             SendData_Set_Command(0x04, 0x00);
             tx_thread_sleep(2);
             gpro_t.g_mouse_flag = 0;
-            LED_MOUSE_OFF();
+            //LED_MOUSE_OFF();
           //  gpro_t.send_ack_cmd = check_ack_mouse_off;  // 假设有对应的反馈类型
            
         }
@@ -225,7 +225,7 @@ void mouse_key_handler(void)
 *****************************************************************/
 void key_add_fun(void)
 {
-    if(ptc_high_temperature_f == 1) return;
+    if(gpro_t.ptc_high_temperature_f == 1) return;
 
    
    
@@ -261,7 +261,7 @@ void key_add_fun(void)
 *****************************************************************/
 void key_dec_fun(void)
 {
-    if(ptc_high_temperature_f == 1) return;
+    if(gpro_t.ptc_high_temperature_f == 1) return;
 
 
     switch(gpro_t.set_timer_timing_doing_value)
@@ -293,7 +293,6 @@ void mode_key_handler(void)
 {
 
      
-   gpro_t.gTimer_disp_mode_switch=0;
    gpro_t.key_model_short_flag = 1;
    if(gpro_t.ui_time_mode == TIME_MODE_TIMER){
       gpro_t.ui_time_mode=TIME_MODE_TIMER;
@@ -324,7 +323,7 @@ void direct_temperature_compraison_handler(void)
 	if(gpro_t.set_up_temperature_value > gpro_t.dht11_temperature_value){
  
 	   gpro_t.g_dry_flag = true; //gpro_t.gPtc=1;
-	   LED_DRY_ON();
+	   //LED_DRY_ON();
 	   SendData_Set_Command(0x23,1);
 	   tx_thread_sleep(5);
 	
@@ -334,7 +333,7 @@ void direct_temperature_compraison_handler(void)
 
 		gpro_t.g_dry_flag =false;//gpro_t.gPtc =0 ;//gctl_t.g_dry_flag =0;
 
-		LED_DRY_OFF();//PTC_SetLow();
+		//LED_DRY_OFF();//PTC_SetLow();
 	    SendData_Set_Command(0x23,0);
 	    tx_thread_sleep(5);
 
@@ -363,7 +362,7 @@ void direct_temperature_compraison_handler(void)
 ******************************************************************************/
 void mode_key_short_fun(void)
 {
-
+  #if 0
      switch(gpro_t.ui_time_mode){
 
 
@@ -406,6 +405,7 @@ void mode_key_short_fun(void)
 
          break;
      	}
+	 #endif 
 }
 
 

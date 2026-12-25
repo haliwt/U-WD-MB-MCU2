@@ -21,95 +21,29 @@ extern "C" {
 #include <stdint.h> 
 
 
-extern uint8_t ptc_high_temperature_f;
+#define WD_MB01_S01_S02    0
 
-extern uint16_t current_temperature;
-
-extern uint16_t disp_temperature;
-extern uint16_t disp_timing_time;
-extern uint16_t disp_humidity;
+#define DEBUG_FLAG     0
 
 
+typedef struct  _power_state{
+
+    uint8_t on_step;
+	uint8_t  off_step;
 
 
-extern bool ptc_prohibit_off_f;
+}power_state;
 
+extern power_state gon_t;
 
-
-extern uint16_t timing_is_reach_disptime;
-/*countdown timer  */
-extern int8_t setting_timing_hour;
-
-
-extern uint8_t real_hours_counter;
-extern int8_t temporary_timer_hours;
-
-
-
-
-
-
-
-
-extern uint8_t fan_open_f;
-extern uint8_t fan_speed_level;
-
-
-
-
-
-//
-extern uint8_t soft_version;
-
-
-
-extern uint8_t humidity;
-
-
-
-
-extern uint8_t fan_warning_f;
-
-#define _NO_FAN_LOAD_CURRENT       50      //0.06A*0.67*4096/3.3   
-
-
-//peripheral 
-extern uint8_t key_be_pressed_f;
-extern uint8_t disp_set_hours_time_f;
-extern uint8_t  key_input_temp_f;
-
-
-
-
-
-//wifi ref
-
-
-extern  uint8_t  wifi_app_timer_power_on_f;
-extern bool  works_interval_f;
-
-extern uint8_t  soft_version ;
-
-
-//wifi end 
-
-
-
-
-
-
-
-void Clear_Ram(void);
-
-void Countdown_timer_Handler(void);
-
-void works_two_hours_handler(void);
-
-void beep_power_sound(void);
 
 void power_on_off_handler(void);
 
-void Heat_Process(void);
+void ptc_adc_detected_voltage(void);
+
+
+
+
 
 
 

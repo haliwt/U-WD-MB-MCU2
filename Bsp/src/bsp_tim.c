@@ -15,21 +15,27 @@ void tim6_isr_hander(void)
 			cnt10 =0; 
 		    gpro_t.time_10ms_f = 1;
 		
-			gpro_t.time_50ms_f++;
+
 
 			if(++cnt100 >=10){ //10* 10 = 100ms .
 				cnt100 =0;
 				
-			    wifi_fast_led_state();
+			   // wifi_fast_led_state();
+				
 	            if(++cnt1000> 9){ // 100ms *10 =1000ms=1s 
 					cnt1000 = 0;
 	
            
-					gpro_t.gTimer_disp_mode_switch++;
-                    gpro_t.gTimer_wifi_connect_counter++;
-					gpro_t.gTimer_time_colon ++;
+				    gpro_t.gTimer_wifi_connect_counter++;
+				    gpro_t.g_timer_wifi_counter++;
 					gpro_t.gTimer_key_temp_timing++;
+					gpro_t.gTimer_get_beijing_counter;
+					  
+					CycleTimer_Process();
 
+
+                    #if WD_MB01_S01_S02
+					
 					if(++gpro_t.gTimer_timer_seconds_counter >59){
 						 gpro_t.gTimer_timer_seconds_counter=0;
                          gpro_t.timer_one_minute_flag = true;
@@ -46,6 +52,8 @@ void tim6_isr_hander(void)
 						    if(gpro_t.works_dispTime_hours >99)gpro_t.works_dispTime_hours =0;
 						}
 				     }
+					 
+					#endif 
 
 				} 
 

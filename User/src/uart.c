@@ -13,7 +13,7 @@
 #include "bsp.h"
 
 
-
+#if 0
 // UART1 初始化配置
 void UART1_Configuration(void)
 {
@@ -179,6 +179,251 @@ void UART2_DMA_Wifi_Send(const uint8_t *pData, uint16_t Size)
 
 #endif 
 
+#endif 
+
+/****************************************************************************
+	**
+	*Function Name:void UART1_Int_Call(void)
+	*Function :  be used to ISR to display board  communication
+	*Input Ref:NO
+	*Return Ref:NO
+	*
+******************************************************************************/
+void UART1_Int_Call(void)
+{
+  if(LL_UART_IsActiveFlag_RXNE(UART1)&& LL_UART_IsEnabledIT_RXNE(UART1))
+  {
+    /* USER CODE BEGIN Code_UART1_Int_Call_UART_FLAG_RXNE */
+    // UART_ReceiveData(UART1);
+    
+    /* USER CODE END Code_UART1_Int_Call_UART_FLAG_RXNE */
+  }
+
+  if (LL_UART_IsActiveFlag_TC(UART1) && LL_UART_IsEnabledIT_TC(UART1))
+  {
+    /* USER CODE BEGIN Code_UART1_Int_Call_UART_FLAG_TC */
+    
+    /* USER CODE END Code_UART1_Int_Call_UART_FLAG_TC */
+    LL_UART_ClearFlag_TC(UART1);
+  }
+
+  UART1->ICR = 0xFF;
+}
+
+/* USER CODE END fputc */
+
+// UART1 初始化配置
+void UART1_Configuration(void)
+{
+  LL_UART_InitTypeDef UART_InitStructure= {0};
+
+  LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_UART1);
+
+  LL_UART_DeInit(UART1);
+  LL_UART_StructInit(&UART_InitStructure);
+  UART_InitStructure.BaudRate = 9600;
+  UART_InitStructure.DataWidth = LL_UART_DATAWIDTH_8B;
+  UART_InitStructure.StopBits = LL_UART_STOPBITS_1;
+  UART_InitStructure.Parity = LL_UART_PARITY_NONE;
+  UART_InitStructure.TransferDirection = LL_UART_DIRECTION_TX_RX;
+  LL_UART_Init(UART1, &UART_InitStructure);
+
+  LL_UART_EnableIT_RXNE(UART1);
+  LL_UART_EnableIT_TC(UART1);
+
+  LL_UART_Enable(UART1);
+}
+/****************************************************************************
+	**
+	*Function Name:void UART2_Int_Call(void)
+	*Function :  be used to ISR to wifi board  communication
+	*Input Ref:NO
+	*Return Ref:NO
+	*
+******************************************************************************/
+void UART2_Int_Call(void)
+{
+  if(LL_UART_IsActiveFlag_RXNE(UART2)&& LL_UART_IsEnabledIT_RXNE(UART2))
+  {
+    /* USER CODE BEGIN Code_UART2_Int_Call_UART_FLAG_RXNE */
+    // UART_ReceiveData(UART2);
+    
+    /* USER CODE END Code_UART2_Int_Call_UART_FLAG_RXNE */
+  }
+
+  if (LL_UART_IsActiveFlag_TC(UART2) && LL_UART_IsEnabledIT_TC(UART2))
+  {
+    /* USER CODE BEGIN Code_UART2_Int_Call_UART_FLAG_TC */
+    
+    /* USER CODE END Code_UART2_Int_Call_UART_FLAG_TC */
+    LL_UART_ClearFlag_TC(UART2);
+  }
+
+  UART2->ICR = 0xFF;
+}
+
+// UART2 初始化配置
+void UART2_Configuration(void)
+{
+  LL_UART_InitTypeDef UART_InitStructure= {0};
+
+  LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_UART2);
+
+  LL_UART_DeInit(UART2);
+  LL_UART_StructInit(&UART_InitStructure);
+  UART_InitStructure.BaudRate = 115200;
+  UART_InitStructure.DataWidth = LL_UART_DATAWIDTH_8B;
+  UART_InitStructure.StopBits = LL_UART_STOPBITS_1;
+  UART_InitStructure.Parity = LL_UART_PARITY_NONE;
+  UART_InitStructure.TransferDirection = LL_UART_DIRECTION_TX_RX;
+  LL_UART_Init(UART2, &UART_InitStructure);
+
+  LL_UART_EnableIT_RXNE(UART2);
+  LL_UART_EnableIT_TC(UART2);
+
+  LL_UART_Enable(UART2);
+}
+
+
+
+
+
+
+/************************************************
+函数名称 ： UART_TX_DMA_CH2
+功    能 ： 串口1DMA 通道2发送配置
+参    数 ： NULL
+返 回 值 ： 无
+*************************************************/
+void UART1_TX_RX_DMA_Init(void)
+{
+
+    LL_DMA_InitTypeDef DMA_InitStructure;
+        
+    LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_SYSCFG);                           //´ò¿ªSYSÊ±ÖÓ
+	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA);                              //´ò¿ªDMAÊ±ÖÓ
+
+    LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
+  //  LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_3);
+
+    while( ((DMA_CHANNEL2 -> CCR) & 0x1) != 0x00);
+  //  while( ((DMA_CHANNEL1 -> CCR) & 0x1) != 0x00);
+
+
+    DMA_InitStructure.PeriphOrM2MSrcAddress  = (uint32_t)&UART1->TDR;                  //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÄ¿µÄÍâÉèµØÖ·
+    DMA_InitStructure.MemoryOrM2MDstAddress  = (uint32_t)&outputBuf[0];                   //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÔ´ÄÚ´æµØÖ·
+    DMA_InitStructure.Direction              = LL_DMA_DIRECTION_MEMORY_TO_PERIPH;      //Ö¸¶¨DMA°áÒÆ·½Ïò:ÄÚ´æ->ÍâÉè
+    DMA_InitStructure.Mode                   = LL_DMA_MODE_NORMAL;                     //ÆÕÍ¨Ä£Ê½
+    DMA_InitStructure.PeriphOrM2MSrcIncMode  = LL_DMA_PERIPH_NOINCREMENT;              //Ä¿µÄÍâÉèµØÖ·²»×ÔÔö
+    DMA_InitStructure.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;                //Ô´ÄÚ´æµØÖ·×ÔÔö
+    DMA_InitStructure.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.NbData                 = sizeof(BUFFER);                         //Ö¸¶¨DMA»º³åÇø´óÐ¡
+    DMA_InitStructure.Priority               = LL_DMA_PRIORITY_HIGH;                   //Ö¸¶¨¸ßÓÅÏÈ¼¶
+    LL_DMA_Init(DMA, LL_DMA_CHANNEL_2, &DMA_InitStructure);                            //ÅäÖÃDMAÍ¨µÀ2
+ #if 0      
+    DMA_InitStructure.PeriphOrM2MSrcAddress  = (uint32_t)&UART1->RDR;                  //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÔ´ÍâÉèµØÖ·
+    DMA_InitStructure.MemoryOrM2MDstAddress  = (uint32_t)&BUFFER[0];                   //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÄ¿±êÄÚ´æµØÖ·
+    DMA_InitStructure.Direction              = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;      //Ö¸¶¨DMA°áÒÆ·½Ïò:ÍâÉè->ÄÚ´æ
+    DMA_InitStructure.Mode                   = LL_DMA_MODE_NORMAL;                     //ÆÕÍ¨Ä£Ê½
+    DMA_InitStructure.PeriphOrM2MSrcIncMode  = LL_DMA_PERIPH_NOINCREMENT;              //Ô´ÍâÉèµØÖ·²»×ÔÔö
+    DMA_InitStructure.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;                //Ä¿±êÄÚ´æµØÖ·×ÔÔö
+    DMA_InitStructure.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.NbData                 = sizeof(BUFFER);                         //Ö¸¶¨DMA»º³åÇø´óÐ¡
+    DMA_InitStructure.Priority               = LL_DMA_PRIORITY_HIGH;                   //Ö¸¶¨¸ßÓÅÏÈ¼¶
+    LL_DMA_Init(DMA, LL_DMA_CHANNEL_1, &DMA_InitStructure);                            //ÅäÖÃDMAÍ¨µÀ3
+  #endif 
+    LL_SYSCFG_SetDMARemap_CH2(LL_SYSCFG_DMA_MAP_UART1_TX);                          //Ó³ÉäDMAÍ¨µÀ2×÷Îª´®¿Ú1µÄ·¢ËÍ¹¦ÄÜ
+   // LL_SYSCFG_SetDMARemap_CH1(LL_SYSCFG_DMA_MAP_UART1_RX);                          //Ó³ÉäDMAÍ¨µÀ3×÷Îª´®¿Ú1µÄ½ÓÊÕ¹¦ÄÜ
+    
+    //LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
+	 LL_DMA_EnableChannel(DMA,LL_DMA_CHANNEL_2);
+  //  LL_DMA_EnableChannel(DMA,LL_DMA_CHANNEL_1);
+
+}
+
+
+/************************************************
+函数名称 ： UART2_TX_DMA_CH2
+功    能 ： 串口1DMA 通道4发送配置
+参    数 ： NULL
+返 回 值 ： 无
+*************************************************/
+void UART2_TX_RX_DMA_Init(void)
+{
+
+    LL_DMA_InitTypeDef DMA_InitStructure;
+        
+    LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_SYSCFG);                           //´ò¿ªSYSÊ±ÖÓ
+	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA);                              //´ò¿ªDMAÊ±ÖÓ
+
+    LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_4);
+  //  LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_3);
+
+    while( ((DMA_CHANNEL4 -> CCR) & 0x1) != 0x00);
+  //  while( ((DMA_CHANNEL1 -> CCR) & 0x1) != 0x00);
+
+
+    DMA_InitStructure.PeriphOrM2MSrcAddress  = (uint32_t)&UART2->TDR;                  //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÄ¿µÄÍâÉèµØÖ·
+    DMA_InitStructure.MemoryOrM2MDstAddress  = (uint32_t)&outputBuf[0];                   //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÔ´ÄÚ´æµØÖ·
+    DMA_InitStructure.Direction              = LL_DMA_DIRECTION_MEMORY_TO_PERIPH;      //Ö¸¶¨DMA°áÒÆ·½Ïò:ÄÚ´æ->ÍâÉè
+    DMA_InitStructure.Mode                   = LL_DMA_MODE_NORMAL;                     //ÆÕÍ¨Ä£Ê½
+    DMA_InitStructure.PeriphOrM2MSrcIncMode  = LL_DMA_PERIPH_NOINCREMENT;              //Ä¿µÄÍâÉèµØÖ·²»×ÔÔö
+    DMA_InitStructure.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;                //Ô´ÄÚ´æµØÖ·×ÔÔö
+    DMA_InitStructure.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.NbData                 = sizeof(BUFFER);                         //Ö¸¶¨DMA»º³åÇø´óÐ¡
+    DMA_InitStructure.Priority               = LL_DMA_PRIORITY_HIGH;                   //Ö¸¶¨¸ßÓÅÏÈ¼¶
+    LL_DMA_Init(DMA, LL_DMA_CHANNEL_4, &DMA_InitStructure);                            //ÅäÖÃDMAÍ¨µÀ2
+ #if 0      
+    DMA_InitStructure.PeriphOrM2MSrcAddress  = (uint32_t)&UART1->RDR;                  //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÔ´ÍâÉèµØÖ·
+    DMA_InitStructure.MemoryOrM2MDstAddress  = (uint32_t)&BUFFER[0];                   //Ö¸¶¨DMA°áÒÆ¶ÔÓ¦µÄÄ¿±êÄÚ´æµØÖ·
+    DMA_InitStructure.Direction              = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;      //Ö¸¶¨DMA°áÒÆ·½Ïò:ÍâÉè->ÄÚ´æ
+    DMA_InitStructure.Mode                   = LL_DMA_MODE_NORMAL;                     //ÆÕÍ¨Ä£Ê½
+    DMA_InitStructure.PeriphOrM2MSrcIncMode  = LL_DMA_PERIPH_NOINCREMENT;              //Ô´ÍâÉèµØÖ·²»×ÔÔö
+    DMA_InitStructure.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;                //Ä¿±êÄÚ´æµØÖ·×ÔÔö
+    DMA_InitStructure.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_BYTE;                 //Ö¸¶¨°áÒÆµÄÊý¾Ý¿éÎª1×Ö½Ú
+    DMA_InitStructure.NbData                 = sizeof(BUFFER);                         //Ö¸¶¨DMA»º³åÇø´óÐ¡
+    DMA_InitStructure.Priority               = LL_DMA_PRIORITY_HIGH;                   //Ö¸¶¨¸ßÓÅÏÈ¼¶
+    LL_DMA_Init(DMA, LL_DMA_CHANNEL_1, &DMA_InitStructure);                            //ÅäÖÃDMAÍ¨µÀ3
+  #endif 
+    LL_SYSCFG_SetDMARemap_CH2(LL_SYSCFG_DMA_MAP_UART2_TX);                          //Ó³ÉäDMAÍ¨µÀ2×÷Îª´®¿Ú1µÄ·¢ËÍ¹¦ÄÜ
+   // LL_SYSCFG_SetDMARemap_CH1(LL_SYSCFG_DMA_MAP_UART1_RX);                          //Ó³ÉäDMAÍ¨µÀ3×÷Îª´®¿Ú1µÄ½ÓÊÕ¹¦ÄÜ
+    
+    //LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
+	 LL_DMA_EnableChannel(DMA,LL_DMA_CHANNEL_4);
+  //  LL_DMA_EnableChannel(DMA,LL_DMA_CHANNEL_1);
+
+}
+
+/**
+  * @brief  UART2 DMA 发送函数（非阻塞）
+  * @param  pData: 待发送的数据缓冲区指针
+  * @param  Size:  发送数据长度
+  */
+void UART2_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
+{
+
+  /* 1. 安全边界检查：指针为空或长度为0时直接退出，拒绝非法非法操作 */
+  if (pData == NULL || Size == 0) return ;
+  /* 1. 等待上一次 DMA 发送完成（如果通道还开启着，说明还没发完） */
+ // while(LL_DMA_IsActiveFlag_TC2(DMA)!= SET);  //wait transmit finish     
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_4) > 0);
+
+
+  LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_4);
+  /* 2. 清除通道 2 的传输完成标志位 */
+  LL_DMA_ClearFlag_TC2(DMA);
+
+  /* 3. 动态重新配置内存地址和数据长度 */
+  LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_4, (uint32_t)pData);
+  LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_4, Size);
+
+  /* 4. 使能 DMA 通道，立刻启动硬件级发送 */
+  LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_4);
+}
 
 
 

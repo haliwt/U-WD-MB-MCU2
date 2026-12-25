@@ -1,19 +1,66 @@
-/*
-  ******************************************************************************
-  * Copyright (c) 2024 Yspring.
-  * All rights reserved..
-  * @file    TIM.C
-  * @author  Yspring Firmware Team  
-  * @brief   TIM Source Code.
-  ******************************************************************************      
-*/
-
-#include "ys32t031.h"
 #include "tim.h"
-#include "bsp.h"
 
+// TIM1 初始化配置
+//ULTRASONIC PWM  25KHZ 
+void TIM1_Configuration(void)
+{
+  LL_TIM_InitTypeDef TIM_InitStruct = {0};
+  LL_TIM_OC_InitTypeDef TIM_OC_InitStruct = {0};
 
-// TIM6 ?????
+  LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_TIM1);
+
+  // Overflow time = ((Auto-reload 2559 + 1) * (Prescaler 0 + 1)) / 64000000 = 40 μs, frequency= 25 kHz
+  LL_TIM_StructInit(&TIM_InitStruct);
+  TIM_InitStruct.Prescaler = 0;
+  TIM_InitStruct.Autoreload = 2559; // TIM_ARR
+  TIM_InitStruct.CounterMode = LL_TIM_COUNTERMODE_UP;
+  TIM_InitStruct.ClockDivision = 0;
+  TIM_InitStruct.RepetitionCounter = 0;
+  LL_TIM_Init(TIM1, &TIM_InitStruct);
+
+  LL_TIM_OC_StructInit(&TIM_OC_InitStruct);
+  TIM_OC_InitStruct.OCMode = LL_TIM_OCMODE_PWM1;
+  TIM_OC_InitStruct.OCState = LL_TIM_OCSTATE_ENABLE;
+  TIM_OC_InitStruct.CompareValue = 0; // TIM_CCR, Duty = TIM_CCR/(TIM_ARR+1)
+  TIM_OC_InitStruct.OCPolarity = LL_TIM_OCPOLARITY_LOW;
+  TIM_OC_InitStruct.OCIdleState = LL_TIM_OCIDLESTATE_LOW;
+  LL_TIM_OC_Init(TIM1,LL_TIM_CHANNEL_CH1, &TIM_OC_InitStruct);
+
+  LL_TIM_EnableCounter(TIM1);
+  LL_TIM_EnableAllOutputs(TIM1);
+}
+
+// TIM3 初始化配置
+// FAN PWM IS 25KHZ 
+void TIM3_Configuration(void)
+{
+  LL_TIM_InitTypeDef TIM_InitStruct = {0};
+  LL_TIM_OC_InitTypeDef TIM_OC_InitStruct = {0};
+
+  LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM3);
+
+  // Overflow time = ((Auto-reload 2559 + 1) * (Prescaler 0 + 1)) / 64000000 = 40 μs, frequency= 25 kHz
+  LL_TIM_StructInit(&TIM_InitStruct);
+  TIM_InitStruct.Prescaler = 0;
+  TIM_InitStruct.Autoreload = 2559; // TIM_ARR
+  TIM_InitStruct.CounterMode = LL_TIM_COUNTERMODE_UP;
+  TIM_InitStruct.ClockDivision = 0;
+  LL_TIM_Init(TIM3, &TIM_InitStruct);
+
+  LL_TIM_OC_StructInit(&TIM_OC_InitStruct);
+  TIM_OC_InitStruct.OCMode = LL_TIM_OCMODE_PWM1;
+  TIM_OC_InitStruct.OCState = LL_TIM_OCSTATE_ENABLE;
+  TIM_OC_InitStruct.CompareValue = 0; // TIM_CCR, Duty = TIM_CCR/(TIM_ARR+1)
+  TIM_OC_InitStruct.OCPolarity = LL_TIM_OCPOLARITY_LOW;
+  TIM_OC_InitStruct.OCIdleState = LL_TIM_OCIDLESTATE_LOW;
+  LL_TIM_OC_Init(TIM3,LL_TIM_CHANNEL_CH1, &TIM_OC_InitStruct);
+
+  LL_TIM_EnableCounter(TIM3);
+  LL_TIM_EnableAllOutputs(TIM3);
+}
+
+// TIM6 初始化配置
+// GENERAL TIMER 10ms
 void TIM6_Configuration(void)
 {
   LL_TIM_InitTypeDef TIM_InitStruct = {0};
@@ -30,31 +77,31 @@ void TIM6_Configuration(void)
   LL_TIM_EnableCounter(TIM6);
 }
 
-
-
-// TIM17 初始化配置
-void TIM17_Configuration(void)
+// TIM14 初始化配置
+// BUZZER PWM 4KHz
+void TIM14_Configuration(void)
 {
   LL_TIM_InitTypeDef TIM_InitStruct = {0};
+  LL_TIM_OC_InitTypeDef TIM_OC_InitStruct = {0};
 
-  LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_TIM17);
+  LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_TIM14);
 
-  // Overflow time = ((Auto-reload 0 + 1) * (Prescaler 63 + 1)) / 64000000 = 1000 ns, frequency= 1000 kHz
+  // Overflow time = ((Auto-reload 15999 + 1) * (Prescaler 0 + 1)) / 64000000 = 250 μs, frequency= 4 kHz
   LL_TIM_StructInit(&TIM_InitStruct);
-  TIM_InitStruct.Prescaler = 63;
-  TIM_InitStruct.Autoreload   = 0xFFFF; // 最大周期 // TIM_ARR
+  TIM_InitStruct.Prescaler = 0;
+  TIM_InitStruct.Autoreload = 15999; // TIM_ARR
   TIM_InitStruct.ClockDivision = 0;
-  TIM_InitStruct.RepetitionCounter = 0;
-  LL_TIM_Init(TIM17, &TIM_InitStruct);
+  LL_TIM_Init(TIM14, &TIM_InitStruct);
 
-  //LL_TIM_EnableIT_UPDATE(TIM17);
-  LL_TIM_EnableCounter(TIM17);
+  LL_TIM_OC_StructInit(&TIM_OC_InitStruct);
+  TIM_OC_InitStruct.OCMode = LL_TIM_OCMODE_PWM1;
+  TIM_OC_InitStruct.OCState = LL_TIM_OCSTATE_ENABLE;
+  TIM_OC_InitStruct.CompareValue = 0; // TIM_CCR, Duty = TIM_CCR/(TIM_ARR+1)
+  TIM_OC_InitStruct.OCPolarity = LL_TIM_OCPOLARITY_LOW;
+  TIM_OC_InitStruct.OCIdleState = LL_TIM_OCIDLESTATE_LOW;
+  LL_TIM_OC_Init(TIM14,LL_TIM_CHANNEL_CH1, &TIM_OC_InitStruct);
+
+  LL_TIM_EnableCounter(TIM14);
+  LL_TIM_EnableAllOutputs(TIM14);
 }
-
-
-
-
-
-
-
 

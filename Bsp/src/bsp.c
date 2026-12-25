@@ -3,14 +3,7 @@
 #define YS32_UID_BASE    0x1FFF1E00
 
 
-uint8_t time_3s_flag;
-uint8_t time_200ms_run_flag;
-uint8_t counter_1m;
 
-
-
-
-uint8_t counter_2s,tim_2s_f;
 
 main_ref gpro_t;
 
@@ -24,80 +17,14 @@ main_ref gpro_t;
 **************************************************************************************/
  void bsp_init(void)
  {
-  
-
-
-	
-#if(Enable_EventRecorder == 1)  
+    DHT11_Init();
+	#if(Enable_EventRecorder == 1)  
 	/* Â0â€¦6Â0â€¹1Â0â€¡8Â0â€ 4Â0â€ 3Â0â€¦4EventRecorderÂ0â€¦5Â0â€4Â0â€ 7Â0â€9Â0â€¡4Â0â€¹0 */
 	EventRecorderInitialize(EventRecordAll, 1U);
 	EventRecorderStart();
-#endif
+	#endif
 	
-  
 }
-
-
-
-
-
-
-
-
-
-/**
-*@brief:  totall task
-*@param:
-#@notice
-
-**/
-
-/**
- *
- * @brief 
- * @param 
- * @retrval 
- *
- **/
-
-/**
- *
- * @brief 
- * @param 
- * @retrval 
- *
- **/
-
-
-/**
- *
- * @brief 
- * @param 
- * @retrval 
- *
- **/
-
-
-
-/**
-*@brief:  totall task
-*@param:
-#@notice
-
-**/
-/*---------------------------------------------------------------------------------
----º¯ Êı Ãû£º-Task_beep_called_100ms
----¹¦    ÄÜ£º- 
----²Î    Êı£º- 
----·µ »Ø Öµ£º-
----µ÷    ÓÃ£º- ÔÚ´óÑ­»·ÀïÃæ100msµ÷ÓÃÒ»´Î
----Ç°ÌáÌõ¼ş£º-
----Ëµ    Ã÷£º- 
----------------------------------------------------------------------------------*/
-
-
-
-
 
 #if 0
 /**
@@ -149,13 +76,6 @@ uint32_t Get_Unique_ID_32bit(void)
     return (mix % 10000000);         // å‹ç¼©æˆ 7 ä½åè¿›åˆ¶ï¼ˆ0~9999999ï¼‰
 }
 
-/**********************************************************************
-    *
-    *Function Name:uint8_t bcc_check(const unsigned char *data, int len) 
-    *Function: BCC????
-    *Input Ref:NO
-    *Return Ref:NO
-    *
-**********************************************************************/
+
 
 

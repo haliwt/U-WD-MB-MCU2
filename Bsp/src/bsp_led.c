@@ -10,11 +10,7 @@
 void all_led_off(void)
 {
 
-	LED_DRY_OFF();
-	LED_PLASMA_OFF();
-	LED_MOUSE_OFF();
-	LED_WIFI_OFF();
-	LED_TIME_OFF();
+	
 
 
 
@@ -27,7 +23,7 @@ void all_led_off(void)
 **/
 void power_on_led_open_handler(void)
 {
-	if(wifi_app_timer_power_on_f==0){
+	if(gpro_t.phone_app_timer_power_on_flag==0){
 
 	     
 		 LED_DRY_ON();
@@ -67,15 +63,15 @@ void power_on_led_open_handler(void)
 void wifi_fast_led_state(void)
 {
    static uint8_t slowly_led_counter = 0;//100ms
-   if((gpro_t.g_power_flag ==true) && (gpro_t.connecting_wifi_flag ==true)){
+   if((gpro_t.g_power_flag ==true) && (gpro_t.is_doing_connet_wifi_flag  ==true)){
 	    LED_WIFI_TOGGLE();
 
         if(gpro_t.gTimer_wifi_connect_counter > 130 || gpro_t.connect_wifi_state==true ){
-		   gpro_t.connecting_wifi_flag = false;
+		   gpro_t.is_doing_connet_wifi_flag  = false;
         }
 		
    }
-   else if((gpro_t.g_power_flag ==true) && (gpro_t.connecting_wifi_flag == false) && gpro_t.connect_wifi_state==false){
+   else if((gpro_t.g_power_flag ==true) && (gpro_t.is_doing_connet_wifi_flag  == false) && gpro_t.connect_wifi_state==false){
 
       
 		if(++slowly_led_counter > 9){//100ms *10 =100ms =1s 

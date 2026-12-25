@@ -11,6 +11,9 @@
 #include "adc.h"   
 #include "bsp.h"
 
+
+#if 0
+
 // ADC 初始化配置
 void ADC_Configuration(void)
 {
@@ -108,9 +111,54 @@ void ADC_Configuration(void)
 
 
 
+#endif 
 
 
+// ADC 初始化配置
+void ADC_Configuration(void)
+{
+  LL_ADC_InitTypeDef ADC_InitStruct;
+  LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_ADC);
+  LL_ADC_DeInit();
+  LL_ADC_StructInit(&ADC_InitStruct);
+  
+  ADC_InitStruct.ClockMode = LL_ADC_CLOCK_MODE_PCLK;
+  ADC_InitStruct.DataAlign = LL_ADC_DATA_ALIGN_RIGHT;
+  ADC_InitStruct.ScanMode = LL_ADC_SCAN_MODE_DIS;
+  ADC_InitStruct.ContinuousMode = LL_ADC_REG_CONTINUOUS_DIS;
+  ADC_InitStruct.REG_ExternalTrig = LL_ADC_REG_EXT_TRIG_EN;
+  ADC_InitStruct.REG_ExternalEvent = LL_ADC_REG_EXTERNAL_TRIG_SWSTART;
+  ADC_InitStruct.INJ_ExternalTrig = LL_ADC_INJ_EXT_TRIG_DIS;
+  ADC_InitStruct.INJ_ExternalEvent = LL_ADC_INJ_EXTERNAL_TRIG_SWSTART;
+  LL_ADC_Init(ADC, &ADC_InitStruct);
 
+    /* 4. 配置过载覆盖模式与偏置电流 */
+  LL_ADC_SetOverrunMode(LL_ADC_OVERRUN_MODE_NEW);//LL_ADC_OVERRUN_MODE_OLD
+  LL_ADC_SetWaitConversion(LL_ADC_WAIT_CONVERSION_DIS);
+  LL_ADC_SetBiasCurrent(LL_ADC_BIAS_CURRENT_10_20UA);
+  LL_ADC_DisableTempSensor();
+  
+  LL_ADC_REG_SetSequencerDiscont(0);
+  LL_ADC_INJ_SetSequencerDiscont(LL_ADC_INJ_DISCONTINUOUS_DIS);
+  LL_ADC_REG_SetSequencerDiscont(DISABLE);
+  
+  LL_ADC_SetSampleTime(LL_ADC_SAMPLE_TIME_255_5_CYCLES);//LL_ADC_SAMPLE_TIME_1_5_CYCLES);
+  LL_ADC_REG_SetSequencerLength(LL_ADC_REG_SEQ_SCAN_RANKS_1);
+  LL_ADC_REG_SetSequencerRanks(1, LL_ADC_CHANNEL_2);
+  
+  LL_ADC_INJ_SetTrigAuto(LL_ADC_INJ_TRIG_INDEPENDENT);
+  LL_ADC_INJ_SetSequencerLength(LL_ADC_INJ_SEQ_SCAN_RANKS_1);
+
+
+  LL_ADC_DisableIT_EOS();
+  LL_ADC_DisableIT_JEOSEQ();
+  LL_ADC_DisableIT_EOSEQ();
+  LL_ADC_DisableIT_JEOC();
+  LL_ADC_DisableIT_EOC();
+
+  LL_ADC_ClearFlag_EOC();
+  LL_ADC_Enable();
+}
 
 
 

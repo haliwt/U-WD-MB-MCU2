@@ -1,96 +1,23 @@
+/*
+  ******************************************************************************
+  * Copyright (c) 2024 Yspring.
+  * All rights reserved..
+  * @file    user.C
+  * @author  Yspring Firmware Team  
+  * @brief   user Source Code.
+  ******************************************************************************      
+*/
+
 #include "bsp.h"
 
+#define FAN_THRESHOLD_ADC   305
 
-#define THREADX_TICK_MS 10
 
-
-#define MS_TO_TICKS(ms)  ((ms) / THREADX_TICK_MS)
-
-#define DEFAULT_TEMP    40
+power_state gon_t;
 
 
 
 
-
-typedef void (*task_handler_t)(void);
-
-typedef struct {
-    task_handler_t task_handler; // 任务回调函数
-    uint32_t period;              // 运行周期 (Ticks)
-    uint32_t last_tick;           // 上次运行时间 (Ticks)
-} task_t;
-
-
-
-// 任务函数前置声明
-static void task_ui_key(void);
-static void task_display_smg_timing(void);
-static void task_dht11_display(void);
-static void task_two_hours_timing(void);
-static void task_send_version(void);
-static void task_blink_colon(void);
-static void task_compare_temp(void);
-static void task_display_error_numbers(void);
-
-
-// 任务配置表 (Table-Driven)
-static task_t g_ui_tasks[] = {
-    { task_ui_key,               4,    0 }, // 1*10m  
-    { task_display_smg_timing,   6,    0}, //
-    { task_blink_colon,          101,  0 }, // 101*10ms 冒号闪烁
-    { task_dht11_display,        32,   0 }, // 300ms DHT11刷新
-    { task_compare_temp,         340,  0 }, // 3s 控温比较
-    { task_two_hours_timing,     129,  0 }, // 1.2s 运行计时
-    { task_send_version,         3080,  0 }, // 3s  发送版本号
-    { task_display_error_numbers,260,   0}
-};
-
-#define TASK_NUM (sizeof(g_ui_tasks) / sizeof(task_t))
-
-
-typedef enum{
-
-  PTC_STATE_OFF = 0,
-  PTC_STATE_ON  = 1
-}PTC_State;
-
-static PTC_State ptc_state = PTC_STATE_OFF;
-
-
-
-static void Set_TimerTiming_Number_Value(void);
-
-bool ptc_prohibit_off_f;
-bool  works_interval_f;
-
-uint8_t fan_open_f;
-uint8_t fan_speed_level;
-uint8_t fan_warning_f;
-//ptc
-
-
-
-//
-uint8_t soft_version;
-int8_t setting_timing_hour;
-
-//wifi 
-
-uint8_t  wifi_app_timer_power_on_f;
-
-uint8_t key_be_pressed_f;
-uint8_t disp_set_hours_time_f;
-uint8_t key_input_temp_f;
-
-uint8_t ptc_high_temperature_f ;
-
-
-static void power_on_handler(void);
-static void power_off_handler(void);
-
-static void power_on_initial(void);
-static void set_temperature_compare_value_fun(void);
-void works_two_hours_handler(void);
 
 
 
@@ -100,78 +27,129 @@ void works_two_hours_handler(void);
   * @param: 
   *
 **/
-void Clear_Ram(void)
-{
-    key_worked_f = 0;
-	 
-	  key_data = 0;
-	  key_time = 0;
-	
-	  gpro_t.g_power_flag = 0;
-		fan_speed_level = 100;
-		fan_open_f = 0;
-	
-		
 
-		gpro_t.g_dry_flag = 0;
-		gpro_t.first_temp_compare_f=0;
-		gpro_t.g_mouse_flag = 0;
-		gpro_t.g_plasma_flag = 0;
 
-		fan_warning_f = 0;
+
+// æ ¹æ® ThreadX é…ç½®å®šä¹‰ï¼š1ç§’ = 100ä¸ªtickï¼Œå³ 1 tick = 10ms
+#define TICKS_PER_SEC       100
+#define MS_TO_TICKS(ms)     ((ms) / (1000 / TICKS_PER_SEC))
+
+#define TASK_NUM (sizeof(g_tasks) / sizeof(TimeSharingTask_t))
+
+/* 1 tick = 10msï¼Œå³ 1s = 100 ticksï¼Œçº¯ä¹˜æ³•/å¸¸é‡ï¼Œæ— é™¤æ³• */
+#define SEC_TO_TICKS(s)     ((uint32_t)(s) * 100U)
+
+
+
+typedef struct{
+
+	uint32_t last_tick;
+	uint32_t  period;
+	void (*task_handler)(void);
+
+}TimeSharingTask_t;
+
+
+
+static void handler_wifi_update_data(void);
+static void handler_works_hours(void);
+static void handler_fan_adc(void);
+static void handler_wifi_update_temp_humidity(void);
+static void handler_read_dht11(void);
+static void handler_fan_speed_state(void);
+
+static void handler_read_dht11_to_outside_diplay(void);
+
+static void handler_link_wifi(void);
+static void handler_repeat_link_net(void);
+
+static void handler_wifi_report(void);
+static void handler_wifi_get_beijing_time(void);
+
+static void handler_report_wifi_tecent(void);
+
+static void handler_wifi_notice(void);
+
+//volatile uint8_t time_slot ;
+
+
+// --- 4. åˆå§‹åŒ–åˆ†æ—¶ä»»åŠ¡è¡¨ ---
+TimeSharingTask_t g_tasks[] = {
+ 
+    {0, 300,       handler_wifi_update_data},      //3s = 3 *100ms = 
+    {0, 2800,      handler_works_hours},            //28s= 28 * 100ms = 
+    {0, 570,       handler_fan_adc},
+    {0, 24000,     handler_wifi_update_temp_humidity},//10ms * 240 = 240s=4 åˆ†é’Ÿ
+    {0, 980,       handler_read_dht11},
+    {0, 220,       handler_fan_speed_state}, 
+    {0, 14,        handler_link_wifi},               //14*1ms =140ms
+    {0, 30000U,    handler_repeat_link_net},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
+    {0, 270,       handler_wifi_report},
+    {0, 300,       handler_read_dht11_to_outside_diplay},
+    {0, 18000,     handler_wifi_get_beijing_time},   /* 18000 ticks = 180.0s = 3åˆ†é’Ÿ */
+    {0, 6300,      handler_report_wifi_tecent},  /*63s = 63 * 100ms =  6300   */
+    {0, 12400,     handler_wifi_notice}         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
+    
 	
-		//wifi 
+};
 
-		
-	}
+static void power_on_cycle_handler(void);
+static void module_wifi_report_handler(void);
+static void power_on_handler(void);
+static void power_off_handler(void);
+static void power_on_initial(void);
+
+
+
+
+
 
 /************************************************************************
  * Function Name: LED_Power_Breathing(void)
- * 功能:
- * 参数:无
- * 返回值:无
+ * åŠŸèƒ½:
+ * å‚æ•°:æ— 
+ * è¿”å›žå€¼:æ— 
  ************************************************************************/
 static void power_on_initial(void)
 {
 
-   uint32_t current_tick = tx_time_get();
-   uint8_t i ;
-   uint32_t init_tick;
    
-   switch(gpro_t.on_step){
+   switch(gon_t.on_step){
 
    case 0:
-   	  gpro_t.off_step = 0;
+   	  gon_t.off_step = 0;
 
-      gpro_t.works_two_minutes_value =0;
+      gpro_t.wifi_off_step =0; //WT.EDT 2026.05.15
+      
+      System_Status_PowerOn() ;
+	  dht11_read_temp_humidity_value();
+
+	  sendData_Real_TimeHum(gpro_t.dht11_humidity_value,gpro_t.dht11_temperature_value);
+	  tx_thread_sleep(2);
+      gon_t.on_step =1;
 	  
-	 //
-	  if(gpro_t.connect_wifi_state == false){
-		  gpro_t.one_minute_flag = false;
-		  gpro_t.works_dispTime_minutes =0;
-	      gpro_t.works_dispTime_hours =0;
-		  gpro_t.gTimer_timing_seconds_counter=0;
-	  }
-	  //timer time
-	  gpro_t.timer_dispTime_hours =0;
-	  gpro_t.timer_dispTime_minutes = 0;
-	  gpro_t.gTimer_timer_seconds_counter =0;
-						    
-      //default temperature value 40 degree
-      gpro_t.set_up_temperature_value = 40;
 	
 
-      power_on_led_open_handler();
-  
+   break;
 
+   case 1:
+   // dht11_read_temp_humidity_value();
+    CycleTimer_Init();
+	sendData_Real_TimeHum(gpro_t.dht11_humidity_value,gpro_t.dht11_temperature_value);
+    tx_thread_sleep(2);
+    gon_t.on_step =2;
+
+
+   break;
+
+
+   case 2:
    	 
-		// 2. 初始化所有任务的 last_tick 镜像
-	    init_tick = tx_time_get();
-	    for (i = 0; i < TASK_NUM; i++) {
-	        g_ui_tasks[i].last_tick = init_tick;
-	    }
-	 
-	   gpro_t.on_step =0x10;
+       if(gpro_t.wifi_connected_success_flag ==1){
+	      	SendData_Set_Command(0x1F,0X01);
+	        tx_thread_sleep(2);
+       	}
+	    gon_t.on_step =0xfe;
 
    break;
 
@@ -180,624 +158,612 @@ static void power_on_initial(void)
 /************************************************************************
 *
 * Function Name: LED_Power_Breathing(void)
-* 功能:
-* 参数:无
-* 返回值:无
+* åŠŸèƒ½:
+* å‚æ•°:æ— 
+* è¿”å›žå€¼:æ— 
 *
 ************************************************************************/
-uint16_t disp_counter;
-
 void power_on_handler(void)
 {
 
-	uint32_t current_tick = tx_time_get();
-	uint8_t i ;
-
-	if(gpro_t.on_step < 8){
-		power_on_initial();
-	}
-	else{
-		//✨   //【新增：紧急事件拦截响应】✨
-		//如果按键任务设置完温度，将 g_pro.g_immediate_heat_f 置为 1
-
-		if(gpro_t.time_10ms_f ==1 &&  ptc_high_temperature_f == 0 && fan_warning_f ==0){
-			gpro_t.time_10ms_f=0;
-			if( gpro_t.direct_compare_temp_flag == true )
-			{
-			    gpro_t.direct_compare_temp_flag = 0; // 立即清除触发标志，防止重复执行
-
-			// 强制、立刻执行一次加热控制函数
-			// 确保底层硬件（如继电器、PWM、PTC）在 20ms 内得到响应
-			
-             // TM1639_Write_2bit_SetUp_TempData(gpro_t.set_temperature_decade_value, gpro_t.set_temperature_unit_value, 0);
-	        // direct_temperature_compraison_handler();
-			 
-			}
-
-			
-		 
-		}
-
-		// 2. 独立的 UI 周期任务轮询调度器（无论 10ms 标志位如何，时间到了就执行）
-		for (i = 0; i < TASK_NUM; i++) {
-			if ((current_tick - g_ui_tasks[i].last_tick) >= g_ui_tasks[i].period){
-				// 防饱和截断：若卡顿超过 2 个周期，直接重置到当前 tick，放弃追赶
-				if ((current_tick - g_ui_tasks[i].last_tick) > (g_ui_tasks[i].period * 2)) 
-				{
-					g_ui_tasks[i].last_tick = current_tick;
-				} 
-				else 
-				{
-					// 锁相滚动累加，消除长期运行漂移
-					g_ui_tasks[i].last_tick += g_ui_tasks[i].period;
-				}
-
-				// 执行任务回调
-				if (g_ui_tasks[i].task_handler != NULL) 
-				{
-					g_ui_tasks[i].task_handler();
-				}
-			}
-
-		}
-	}
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_ui_key(void)
-{
-
-  if(gpro_t.key_model_short_flag == 1 &&  gpro_t.gTimer_disp_mode_switch < 3){
-
-		 mode_key_short_fun();
-		 return ;
-   }
-
-   if(gpro_t.key_model_short_flag == 1 &&  gpro_t.gTimer_disp_mode_switch > 2){
-
-	  gpro_t.key_model_short_flag  =0;
-
-   }
-
-   if (gpro_t.set_timer_timing_doing_value == 1 &&	ptc_high_temperature_f == 0 &&  fan_warning_f == 0) {
-
-		Set_TimerTiming_Number_Value();
-
-		return ;
-	}
-	
-	// disp_smg_blink_set_tempeature_value();
-
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_display_smg_timing(void)
-{
-
-      if(ptc_high_temperature_f == 1 ||  fan_warning_f == 1) return;
-   
-     // 4. 正常显示工作时间（你原来的 Display_SmgTiming_Value）
-	if(gpro_t.set_timer_timing_doing_value == 0 && gpro_t.key_model_short_flag == 0){
-		
-				
-	}
-
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_dht11_display(void)
-{
-	
-
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_two_hours_timing(void)
-{
-	  works_two_hours_handler();
-
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_send_version(void)
-{
-	 //SendData_Set_Command_Safe(0xF0,0x02);//
-	 SendData_Set_Command(0xF0,0x02);
-	 
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-uint8_t counter_colon;
-static void task_blink_colon(void)
-{
-    counter_colon++;
-	
-	if(gpro_t.wifi_led_fast_blink==1 && gpro_t.connect_wifi_state == false && gpro_t.gTimer_wifi_connect_counter > 125 ){
-		gpro_t.wifi_led_fast_blink=0;
-
-	}
-	if(gpro_t.wifi_led_fast_blink==1 && gpro_t.connect_wifi_state == true){
-
-		gpro_t.wifi_led_fast_blink=0;
-
-	}
-
-	
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_compare_temp(void)
-{
-	set_temperature_compare_value_fun();
-
-}
-/**
-*@brief 
-*@param
-*@notice
-**/
-static void task_display_error_numbers(void)
-{
-
- 
-
-}
-
-/************************************************************************************************
-*
-*Function Name:void set_temperature_compare_value_fun(void)
-*Function:
-*Input Ref:
-*Return Ref:
-*
-*************************************************************************************************/
-static void set_temperature_compare_value_fun(void)
-{
-   // static uint8_t counter;
-	uint8_t target_temp,real_temp;
-
-	if(fan_warning_f ==1 || ptc_high_temperature_f ==1 || gpro_t.g_manual_shutoff_dry_flag == 1\
-		|| gpro_t.set_temperature_special_flag ==1)return ;
-
-
-	real_temp = gpro_t.dht11_temperature_value;//gpro_t.temp_real_value;
-	target_temp = gpro_t.set_up_temperature_value;//gpro_t.key_set_temperature;
-   
-
-	
-
-	if(real_temp >= target_temp){
-
-		   gpro_t.g_dry_flag = 0;
-		   LED_DRY_OFF();
-		   
-		  ptc_state = PTC_STATE_OFF ;
-		  gpro_t.first_set_ptc_on  = 1;
-		  SendData_Set_Command(0x22,0);
-		  tx_thread_sleep(2);
-  
-		  return ;
-	}
-
-	if(ptc_state == PTC_STATE_OFF){
-
-		if(gpro_t.first_ptc_on==0 || gpro_t.first_ptc_on==1){
-
-			if(real_temp < target_temp){
-
-			   if(gpro_t.g_manual_shutoff_dry_flag==0){
-				   gpro_t.g_dry_flag = 1;
-					LED_DRY_ON();
-				   ptc_state = PTC_STATE_ON ;
-				   if(gpro_t.first_ptc_on==1)gpro_t.first_set_ptc_on  = 2;
-				   
-				   SendData_Set_Command(0x22,1);
-				   tx_thread_sleep(2);
-				}
-			}
-		}
+       if(gon_t.on_step  < 8){
+		  power_on_initial();
+        }
 		else{
-			if(real_temp < (target_temp -2)){
+		
+        #if WD_MB01_S01_S02 
 
-			  if(gpro_t.g_manual_shutoff_dry_flag==0){
+		  
+         if(gpro_t.time_10ms_f ==1 &&  gpro_t.ptc_high_temperature_f == 0 && gpro_t.fan_warning_flag ==0 ){
+		    gpro_t.time_10ms_f=0;
+            //gpro_t.key_inc_or_dec_f = false;
+		    //disp_key_input_handler();
 
-				gpro_t.g_dry_flag = 1;
-				LED_DRY_ON();
-		   
-				ptc_state = PTC_STATE_ON ;
-			   SendData_Set_Command(0x22,1);
-			   tx_thread_sleep(2);
+			//if(gpro_t.set_temp_flag == true && gpro_t.ptc_high_temperature_f == 0 && fan_warning_f ==0)
+	        //{
+	            
+	         //  compare_set_temp_value(); //set_temperature_value_handler(); 
+	        //}
+	     }
+	     #endif 
+		
+		  power_on_cycle_handler();
+		}
+
+}
+/************************************************************************************
+*
+*Function Name: static void power_on_cycle_handler(void)
+*Fucntion :
+*Input Ref:NO
+*Return Ref:NO
+*
+************************************************************************************/
+static void power_on_cycle_handler(void)
+{
+
+      
+    uint32_t current_tick = tx_time_get();
+	
+       
+    for (uint8_t i = 0; i < TASK_NUM; i++) 
+    {
+        if ((current_tick - g_tasks[i].last_tick) >= g_tasks[i].period) 
+        {
+          
+            if ((current_tick - g_tasks[i].last_tick) > (g_tasks[i].period * 2)) 
+            {
+                g_tasks[i].last_tick = current_tick;
+            }
+            else 
+            {
+               g_tasks[i].last_tick += g_tasks[i].period;
+            }
+            
+         
+            if (g_tasks[i].task_handler != NULL)
+            {
+                g_tasks[i].task_handler(); 
+            }
+        }
+    }
+	  
+
+}
+
+/**
+*
+*@brief 
+*@notice
+*@param
+*@retval
+*
+**/
+static void handler_wifi_update_data(void)
+{
+
+  static uint8_t default_tem_value = 0xff ;
+   if(gpro_t.wifi_connected_success_flag==1 && gpro_t.ptc_high_temperature_f == false && gpro_t.fan_warning_flag ==false){
+   	      if(gpro_t.disp_set_temp_rx_flag== true){
+			   	gpro_t.disp_set_temp_rx_flag = false;
+				if(default_tem_value != gpro_t.set_up_temperature_value){
+				  default_tem_value = gpro_t.set_up_temperature_value;
+				  MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
+
 				}
+					   
+		  }
+		  wifi_power_on_handler();
+      }
+    
+}
+ /**
+ *
+ *@brief 
+ *@notice
+ *@param
+ *@retval
+ *
+ **/
+static void handler_works_hours(void)
+{
+   
+	if(gpro_t.ptc_high_temperature_f == 1 ||  gpro_t.fan_warning_flag == true) return ;
+	
+	 
+	  works_run_two_hours_state();
+	 
+	
+}
+/**
+*
+*@brief dispatch module_hardware_control task 
+*@notice
+*@param
+*@retval
+*
+**/
+uint8_t flag_id;
+
+static void handler_read_dht11_to_outside_diplay(void)
+{
+
+	if(gpro_t.external_display_flag ==1){
+     flag_id = DHT11_ReadData(&gpro_t.dht11_humidity_value,&gpro_t.dht11_temperature_value);
+     sendData_Real_TimeHum(gpro_t.dht11_humidity_value,gpro_t.dht11_temperature_value);
+     tx_thread_sleep(3);
+	}
+  
+
+}
+/**
+*
+*@brief dispatch module_hardware_control task 
+*@notice
+*@param
+*@retval
+*
+**/
+static void handler_wifi_report(void)
+{
+
+  	module_wifi_report_handler();
+
+}
+/**
+*
+*@brief  for compatible older verstion software .
+*@notice  DATA.2026-11-25
+*@param
+*@retval
+*
+**/
+uint8_t wifi_notice_counter;
+static void handler_wifi_notice(void)
+{
+    static uint8_t send_switch;
+	wifi_notice_counter++;
+   
+	send_switch++;
+   if(send_switch ==1){
+		if(gpro_t.wifi_connected_success_flag== true){
+			SendData_Set_Command(0x1F,0x01);
+			tx_thread_sleep(3);
+		 }
+		 else{
+
+		    SendData_Set_Command(0x1F,0);
+			tx_thread_sleep(3);
+
+		 }
+	}
+	else{
+		send_switch=0;
+	   if(gpro_t.wifi_connected_success_flag== true){ //older software DATA.2026-11-25
+			SendWifiData_To_Data(0x1F,0x01);
+			tx_thread_sleep(4);
+		}
+	    else{
+		   SendWifiData_To_Data(0x1F,0);
+			tx_thread_sleep(4);
+		}
+
+
+	}
+		
+
+}
+
+/**
+*
+*@brief 
+*@notice
+*@param
+*@retval
+*
+**/
+
+uint8_t fan_error;
+static void handler_fan_adc(void)
+{
+
+   static uint8_t fan_counter ,counter_sound;
+   uint16_t fan_current;
+
+     if(gpro_t.fan_warning_flag == true ){
+          counter_sound ++;
+		  if(counter_sound > 5){
+		  	counter_sound =0;
+             //beep_high_temperature_sound();
+		  }
+	 }
+   
+	  if( gpro_t.ptc_high_temperature_f == 0 && gpro_t.fan_warning_flag ==0 && cycle_timer_t.wr_rest_ten_minutes_flag==0){
+            fan_counter =1;
+		  fan_current=  ADC_Read_IN2_Voltage_mV();
+		    //AD_Filter();
+	  }
+
+	   if(fan_counter==1){
+		   	  fan_counter ++; 
+			  #if 0
+				  printf("fan_current  = %d \n\r",fan_current );
+				  printf("gpro_t.dht11_temperature = %d \n\r",read_ntc_temperature_value);
+			  #endif 
+           if(fan_current < FAN_THRESHOLD_ADC   && gpro_t.fan_warning_flag == 0 && cycle_timer_t.wr_rest_ten_minutes_flag== false){
+		  	    
+                 fan_error ++ ;
+				 #if 0
+				 
+				  printf("fan_error= %d \n\r",fan_error);
+			    #endif 
+			     if(fan_error > 10){
+				 	  fan_error = 0;
+				  gpro_t.fan_warning_flag = true;
+				 
+					    PTC_OFF();//RELAY_OFF(); 
+						//SMG_Display_Err(02);
+						
+						SendData_Set_Command(0x09,0x01);
+						tx_thread_sleep(2);
+						if(gpro_t.wifi_connected_success_flag ==1){
+                            Publish_Data_fan_Warning(0x01);//fan warning
+						}
+						
+						beep_high_temperature_sound();
+						
+	            }
+				 
+			}
+		    else if(fan_current  >= FAN_THRESHOLD_ADC    && gpro_t.fan_warning_flag == false && cycle_timer_t.wr_rest_ten_minutes_flag==0){
+
+			   fan_error  =0;
+
 
 			}
 
-
-		}
-
-	}
+		 	}
+    
+	   
 }
-//	else{
-//		if(real_temp >= target_temp){
-//			gpro_t.g_dry_flag = 0;
-//			 LED_DRY_OFF();
-//			ptc_state = PTC_STATE_OFF ;
-//		   SendData_Set_Command(0x22,0);
-//		   tx_thread_sleep(2);
-//		}
 
-//	}
 
-/****************************************************************
+  /**
 *
-*Function Name :void Set_Timing_Temperature_Number_Value(void)
-*Function : set timer timing how many ?
-*Input Parameters :NO
-*Retrurn Parameter :NO
+*@brief 
+*@notice
+*@param
+*@retval
 *
-*****************************************************************/
-void Set_TimerTiming_Number_Value(void)
+**/
+static void handler_wifi_update_temp_humidity(void)
+{
+    
+    if(gpro_t.wifi_connected_success_flag ==true){
+			
+		Update_Dht11_Totencent_Value();
+     }
+	 
+ }
+ /**
+*
+*@brief 
+*@notice
+*@param
+*@retval
+*
+**/
+static void handler_read_dht11(void)
+{
+     if( gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag == true) return ;
+	 
+    //display_temperature_humidigy_handler(); //S01 or S02 be used tu this item
+}
+
+/**
+	*
+	*@brief 
+	*@notice
+	*@param
+	*@retval
+	*
+**/
+static void handler_fan_speed_state(void)
+{
+     if(gpro_t.ptc_high_temperature_f == false && gpro_t.fan_warning_flag ==false){
+		 	
+		   fan_run_state();
+
+     }
+   	   
+}
+/**
+	*
+	*@brief 
+	*@notice
+	*@param
+	*@retval
+	*
+**/
+static void handler_repeat_link_net(void)
 {
 
-	// switch(gpro_t.set_timer_first_smg_blink_flag)
-	if(gpro_t.set_timer_first_smg_blink_flag ==1){
-	gpro_t.set_timer_first_smg_blink_flag++;
+	if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 ||gpro_t.is_doing_connet_wifi_flag==true)  return ;
 
-	//以前已经设置过定时模式,现在显示之前的定时时间
-	if(gpro_t.set_timer_timing_value_success  == TIME_MODE_TIMER && gpro_t.key_add_dec_pressed_flag ==0){
-		gpro_t.hours_two_decade_bit = gpro_t.timer_dispTime_hours/10,
-		gpro_t.hours_two_unit_bit  = gpro_t.timer_dispTime_hours %10;
-
-
+	if(gpro_t.get_rx_beijing_time_enable == 1 || gpro_t.get_rx_beijing_time_enable == 2) return;
 		
-
-	}
-	else{
-
-		gpro_t.hours_two_decade_bit = 0;//gpro_t.timer_dispTime_hours/10,
-		gpro_t.hours_two_unit_bit  = 0;//gpro_t.timer_dispTime_hours %10;
-
-		gpro_t.timer_dispTime_hours =0;
-		gpro_t.timer_dispTime_minutes =0;
-
+	if(gpro_t.is_doing_connet_wifi_flag== false &&	gpro_t.wifi_linking_tencent_flag ==0){
 		
-	}
-
-
-	}
-	else if(gpro_t.set_timer_first_smg_blink_flag==2 && gpro_t.gTimer_key_timing > 2){
-
-
-		if( gpro_t.timer_dispTime_hours >0 && gpro_t.key_add_dec_pressed_flag ==1){ //set up timer numbers value 
-		gpro_t.set_timer_timing_value_success  = TIME_MODE_TIMER;//disp_timer_times;
-		//key_t.disp_smg_mode_flag = disp_timer_times;
-		gpro_t.gTimer_timer_seconds_counter = 0;
-
-
-
-
+#if DEBUG_ENABLE
+		printf("reconnection wifi ! \n\r");
+#endif 
+		automatic_network_reconnection();
+       
+       if(gpro_t.wifi_connected_success_flag ==0 && gpro_t.is_doing_connet_wifi_flag ==0){
+		
+          //auto_connect_wifi_handler();//InitWifiModule();
+          gpro_t.dc_connect_net_step=0;
+	
+	 
+        }
 	
 
-
-		gpro_t.set_timer_first_smg_blink_flag ++;
-		gpro_t.set_timer_timing_doing_value =0;
-
-
-		//SendData_Tx_Data(0x2B, gpro_t.timer_dispTime_hours) ;
-		SendData_Set_Command(0x2B, gpro_t.timer_dispTime_hours);
-		tx_thread_sleep(2);
-
-
 	}
-	else if(gpro_t.timer_dispTime_hours	== 0 && gpro_t.key_add_dec_pressed_flag ==1){ //set up timer numbers value 
-		gpro_t.set_timer_timing_value_success  = TIME_MODE_TIMER; //disp_works_times;
-		gpro_t.ui_time_mode = TIME_MODE_TIMER;//key_t.disp_smg_mode_flag = disp_works_times;
-		gpro_t.gTimer_timer_seconds_counter = 0;
-
-
+	
+}
+/**
+	*
+	*@brief 
+	*@notice
+	*@param
+	*@retval
+	*
+**/
+static void handler_link_wifi(void)
+{
+    if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.is_doing_connet_wifi_flag== false) return ;
 
 	
+    if(gpro_t.is_doing_connet_wifi_flag)
+	{
 
-		gpro_t.set_timer_first_smg_blink_flag ++;
-		gpro_t.set_timer_timing_doing_value =0;
+		if(gpro_t.g_timer_wifi_counter>=130)
+		{
+		gpro_t.g_timer_wifi_counter = 0;
 
+		gpro_t.is_doing_connet_wifi_flag = false;
 
-		//SendData_Tx_Data(0x2B, gpro_t.timer_dispTime_hours) ;
-		SendData_Set_Command(0x2B, gpro_t.timer_dispTime_hours);
-		tx_thread_sleep(2);
+		}
+		else{ //conneting to wifi net 
 
+			link_wifi_net_handler();
+		}
+	} 
 
-	}
-	else{
+	
+		  
 
-		gpro_t.timer_dispTime_hours = 0 ;
-		gpro_t.timer_dispTime_minutes = 0;
+}
+/**
+	*
+	*@brief 
+	*@notice
+	*@param
+	*@retval
+	*
+**/
+static void handler_wifi_get_beijing_time(void)
+{
+  if(gpro_t.ptc_high_temperature_f == 1 || fan_warning_f ==1 || wifi_connected_success_f == false ) return ;
 
-		
-
-		gpro_t.set_timer_first_smg_blink_flag ++;
-		gpro_t.set_timer_timing_doing_value =0;
-
-
-		gpro_t.set_timer_timing_value_success  = 0;
-		key_t.disp_smg_mode_flag = TIME_MODE_TIMER; //disp_works_times;
-
-
-	}
-
-	}
+   get_beijing_thime_handler();
+        	
 }
 
+/**
+	*
+	*@brief 
+	*@notice
+	*@param
+	*@retval
+	*
+**/
+static void handler_report_wifi_tecent(void)
+{
+    if(wifi_connected_success_f ==1 &&  is_doing_connet_wifi_f ==0 ){
+        
+	     Subscriber_Data_FromCloud_Handler();
+	     //tx_thread_sleep(20);
+		
+    }
+
+}
 
 /************************************************************************
  *
  * Function Name: LED_Power_Breathing(void)
- * 功能:
- * 参数:无
- * 返回值:无
+ * åŠŸèƒ½:
+ * å‚æ•°:æ— 
+ * è¿”å›žå€¼:æ— 
  *
  ************************************************************************/
- void power_off_handler(void)
+static void power_off_handler(void)
 {
+   static uint8_t dc_on=0,fan_one_f=0;
+   static times_counter,switch_flag,time_1s_counter;
+
+   static uint32_t wait_timeout = 0;
+
+    if ((int32_t)(tx_time_get() - wait_timeout) < 0) {
+        return;
+   }
   
 
-    switch(gpro_t.off_step){
+	switch(gon_t.off_step){
 	
 		 case 0:
-			gpro_t.on_step =0;
+			gon_t.on_step =0;
 	       
-	
-	
-
-	
+		    fan_one_f =1;
+		    gpro_t.wifi_run_step = 0;
+			gpro_t.wifi_off_step =0;
+		
+			all_led_off();
+	      
 			
-			 all_led_off();
-	        
-			
-			
-			gpro_t.off_step = 1;
+			times_counter =0;
+			gon_t.off_step = 1;
 	
 		 break;
 	
 		 case 1:
-               if( gpro_t.gTimer_wifi_connect_counter>1){
-			gpro_t.gTimer_wifi_connect_counter=0;
-		        LED_POWER_TOGGLE();
+             
+		  
+             if(dc_on ==0){
+			    beep_short_beep();
+			 	dc_on++;
+				fan_one_f =0;
+			
+				fan_stop();
+				
+			  }
 
-               }
-               gpro_t.off_step = 1;
+			if(gpro_t.wifi_connected_success_flag ==1 ){
+	
+               MqttData_Publish_PowerOff_Ref(); 
+			}
+
+			gon_t.off_step = 2;
 			 
         break;
 
 
-	
-	}
-}
-
-/**
-  * @brief  
-  * @note  
-  * @param: 
-  *
-**/
-void Countdown_timer_Handler(void)
-{
-   
- 
-   
-             gpro_t.g_power_flag = 0;
-			 System_Status_PowerOff() ;
-
-        
-    
-}
-/**
-  * @brief  
-  * @note  
-  * @param: 
-  *
-**/
-void works_two_hours_handler(void)
-{
-     static uint8_t interval_10m_f = 0;
-
-	 switch( works_interval_f){
-
-
-	   case 0:
-	 
-		#if  0 //DEBUG_ENABLE 
-			if( gpro_t.works_two_minutes_value >3 && works_interval_f==0){
-		#else 
-			if(gpro_t.works_two_minutes_value > 119 && works_interval_f==0){
-
-		#endif
-		    gpro_t.works_two_minutes_value =0;
-            works_interval_f=1;
-	
-			SendData_Set_Command(0x19,0x01) ;//works two hours ,then have a rest 10 minutes.
-	        tx_thread_sleep(2);
+		case 2:
+        if(gpro_t.wifi_connected_success_flag ==1){
+			     
 			
-		#if DEBUG_ENABLE 
-			printf("works_interval_f = %d \n\r",works_interval_f);
-		#endif 
-		}
-
-		if(interval_10m_f == 1 && works_interval_f==0){
-             interval_10m_f ++;
-		
-		  if(ptc_prohibit_off_f == 0 &&  gpro_t.g_dry_flag == true){
-			 // 立即open
-		      LED_DRY_ON();
-		   }
-		 
-		}
-
-	   break;
-
-	   case 1:
-
-		#if 0
-		   if(works_interval_f==1 &&  gpro_t.works_two_minutes_value>2){
-		#else 
-		   if(works_interval_f==1 && gpro_t.works_two_minutes_value >10){
-
-		#endif 
-			   gpro_t.works_two_minutes_value=0;
-				works_interval_f =0;
+				gpro_t.fan_warning_flag = 0;
+			    gpro_t.ptc_high_temperature_f =0;
+				MqttData_Publish_PowerOff_Ref(); 
+			   
 		    
-				interval_10m_f = 1;
-				 SendData_Set_Command(0x19,0x0);
-	             tx_thread_sleep(2);
-				
-		#if DEBUG_ENABLE 
-			printf("works_interval_f = %d \n\r",works_interval_f);
-		#endif 
-		}
+            
+			 gpro_t.gTimer_key_temp_timing=0;
 
+             gon_t.off_step = 3;
+			
 
-	
 		break;
 
-	}
-		
- }
-  
+		case 3:
 
+		        if(fan_one_f == 1  && gpro_t.gTimer_key_temp_timing>59){
+				      fan_stop();
+					  fan_one_f ++;
+				}
+
+				 if(gpro_t.wifi_connected_success_flag ==1 && times_counter < 3){
+                     times_counter++ ;
+				     MqttData_Publish_SetOpen(0);  
+				   	
+				}
+			
+		
+	       gon_t.off_step = 4;
+            	
+		break;
+
+		 case 4 :
+
+		    
+		   if(time_1s_counter > 15){
+				time_1s_counter =0;
+				dht11_read_temp_humidity_value();
+				   
+			}
+
+        
+		    gon_t.off_step = 5;
+
+		  break;
+
+		  case 5:
+
+		  case 6:
+
+		 
+
+			 if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.time_3s_f> 12 ){//10ms*800 =8000ms =8s
+      
+			       gpro_t.time_3s_f =0;
+				   Subscriber_Data_FromCloud_Handler();
+		    	   wait_timeout = tx_time_get() + 20 ;//tx_thread_sleep(20);//delay_ms(100);
+	    
+			     }
+		
+		  gon_t.off_step = 7;
+		break;
+
+		case 7:
+			
+            switch_flag = switch_flag ^ 0x01;
+		    if(gpro_t.wifi_connected_success_flag ==1 &&   gpro_t.gTimer_get_beijing_counter > 16){
+				 gpro_t.gTimer_get_beijing_counter = 0;
+				fan_warning_f = 0;
+			    gpro_t.ptc_high_temperature_f =0;
+				if(switch_flag)
+			       Publish_Data_fan_Warning(0); //fan warning .
+                else
+				   Publish_Data_Ptc_Temp_Warning(0);
+				//wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);///delay_ms(200);
+		    }
+		    gon_t.off_step = 8;
+
+		break;
+
+		case 8:
+			if(gpro_t.time_2s_f > 14 && gpro_t.wifi_connected_success_flag ==1 ){
+				gpro_t.time_2s_f=0;
+               MqttData_Publish_PowerOff_Ref(); 
+			   wait_timeout = tx_time_get()+ 200;   
+			}
+			else if(setting_timing_second > 30 &&  gpro_t.wifi_connected_success_flag ==1){
+				setting_timing_second =0;
+
+                get_beijing_thime_handler();
+
+			}
+		
+          gon_t.off_step = 3;
+		break;
+
+   }
+}
 /**
-  * @brief  // 按键按下时调用
+  * @brief  outside connect display board control two hours times
   * @note  
   * @param: 
   *
 **/
-void beep_power_sound(void)
+void works_run_two_hours_state(void)
 {
-  
-	SendData_Set_Command(0x06,0x01);
-	tx_thread_sleep(20);//delay_ms_dht11(20);//tx_thread_sleep(2);//2*10ms //delay_ms_dht11(20);//DelayMS(20);
-  
+    static bool interval_10m_f = 0 ,interval_state=0; 
 
+
+	if(gpro_t.soft_version==0){ //compatile older version software .DATA.2026-12-07
+
+       CycleTimer_Countdown_Works(&cycle_timer_t); 
+    }
+	else{
+
+       new_CycleTimer_Countdown_Works(&cycle_timer_t);
+
+	}
+	
 }
 
-/**
-	*
-	*@brief environment gpro_t.dht11_temperature_value value compare set temperater value
-	*@notice
-	*@param
-	*
-**/
-void Heat_Process(void)
-{
-     static uint8_t default_init = 0xff;   // 第一次比较标志
-     
-     if(gpro_t.g_power_flag == 1){
-	   if(ptc_prohibit_off_f == 1  ) return ;
-
-	  uint8_t target_temp;
-
-	  target_temp = gpro_t.setting_temperature_value;
-
-	  if(gpro_t.dht11_temperature_value > 39){
-
-        gpro_t.g_dry_flag = 0;   // 立即关闭
-	    gpro_t.first_temp_compare_f = 1; 
-	    if(default_init != gpro_t.g_dry_flag || key_input_temp_f ==1 || key_input_temp_f==2 ){
-					default_init= gpro_t.g_dry_flag;
-					key_input_temp_f++;
-			
-		      
-
-				}
-	  
-	     return ;
-
-	  }
-
-      // -----------------------------
-    // 2. 第一次比较：必须立即决定 PTC 开关
-    // -----------------------------
-	  if(gpro_t.first_temp_compare_f == 0){
-
-		if(gpro_t.dht11_temperature_value >= target_temp){
-            gpro_t.g_dry_flag = 0;   // 立即关闭
-
-		       if(default_init != gpro_t.g_dry_flag  || key_input_temp_f ==1 || key_input_temp_f==2 ){
-					default_init = gpro_t.g_dry_flag;
-					key_input_temp_f ++;
-			
-
-				}
-		}
-        else{
-            gpro_t.g_dry_flag = 1;   // 立即打开
-            gpro_t.first_temp_compare_f = 1;         // 以后进入滞后控制
-            if(default_init!= gpro_t.g_dry_flag || key_input_temp_f ==1 || key_input_temp_f==2 ){
-					default_init = gpro_t.g_dry_flag;
-					key_input_temp_f++;
-			
-		      
-			}
-        }
-        return;
 
 
-	  }
-
-		// -----------------------------
-		// 3. 第二次及以后：使用 -2°C 滞后控制
-		// -----------------------------
-		if(gpro_t.first_temp_compare_f == 1)
-		{
-			// 当前是开启状态 → 高于设定温度则关闭
-			if(gpro_t.dht11_temperature_value >= target_temp){
-					gpro_t.g_dry_flag = 0;
-				if(default_init != gpro_t.g_dry_flag  || key_input_temp_f ==1 || key_input_temp_f==2 ){
-					default_init = gpro_t.g_dry_flag;
-					key_input_temp_f++;
-				
-		      
-
-				}
-			}
-			else
-			{
-				// 当前是关闭状态 → 低于设定温度 - 2 才重新打开
-				if(gpro_t.dht11_temperature_value <  (target_temp - 2))
-				gpro_t.g_dry_flag = 1;
-				
-				if(default_init!= gpro_t.g_dry_flag || key_input_temp_f ==1 || key_input_temp_f==2 ){
-					default_init = gpro_t.g_dry_flag;
-					key_input_temp_f++;
-				
-		      
-
-				}
-			}
-		}
-
-       }
-
-}
 /**
   * @brief  
   * @note  
@@ -822,13 +788,82 @@ void power_on_off_handler(void)
 	  break;
       }
 
- }
+   if(gpro_t.wifi_linking_tencent_flag==1 &&  gpro_t.wifi_read_net_data_flag== true){
+	   gpro_t.wifi_read_net_data_flag= false;
+
+	   Wifi_Rx_InputInfo_Handler();
+	}
+
+	wifi_parse_tencennt_hadler();//
+    
+	wifi_auto_detected_link_state();
+
+   	
+
+	
+}
+
+
 
 /**
-  * @brief  
-  * @note  
-  * @param: 
-  *
-**/
+* @brief  : 
+* @note    
+* @param   None
+* @retval  None
+*/
+
+
+static void module_wifi_report_handler(void)
+{
+    // å¦‚æžœç³»ç»Ÿå·²ç»æŠ¥è­¦ï¼Œæ¸…ç©ºä¸šåŠ¡æ ‡å¿—ï¼Œä¸è¿›è¡Œæ­£å¸¸ä¸ŠæŠ¥ï¼ˆæˆ–è€…åœ¨æ­¤å¤„å¢žåŠ ä¸ŠæŠ¥æŠ¥è­¦é”™è¯¯ç çš„é€»è¾‘ï¼‰
+    if (gpro_t.ptc_high_temperature_f == true || fan_warning_f == true) {
+       
+        return;
+    }
+
+    // çŠ¶æ€ä¿æŒå˜é‡ç§»åˆ°è¿™é‡Œï¼Œå®ƒä»¬åªä¸ºâ€œæ•°æ®ä¸ŠæŠ¥â€æœåŠ¡
+    static uint8_t ptc_default = 0xff;
+    static uint8_t plasma_default = 0xff;
+    static uint8_t ultrasonic_default = 0xff;
+
+    // ==========================================
+    // ä¸šåŠ¡ 2ï¼šäº‘ç«¯çŠ¶æ€åŒæ­¥â€”â€”MQTT å±žæ€§ä¸ŠæŠ¥
+    // ==========================================
+    if ( wifi_connected_success_f == true) {
+        
+        // PTC çŠ¶æ€æœ‰å˜åŠ¨åˆ™ä¸ŠæŠ¥
+        if (ptc_default != gpro_t.g_dry_flag) {
+            ptc_default = gpro_t.g_dry_flag;
+            MqttData_Publish_SetPtc(gpro_t.g_dry_flag ?  true : false);
+             
+        }
+
+        // ç­‰ç¦»å­çŠ¶æ€æœ‰å˜åŠ¨åˆ™ä¸ŠæŠ¥
+        if (plasma_default != gpro_t.g_plasma_flag) {
+            plasma_default = gpro_t.g_plasma_flag;
+            MqttData_Publish_SetPlasma(gpro_t.g_plasma_flag ?  true : false);
+            
+        }
+
+        // è¶…å£°æ³¢çŠ¶æ€æœ‰å˜åŠ¨åˆ™ä¸ŠæŠ¥
+        if (ultrasonic_default != gpro_t.g_mouse_flag) {
+            ultrasonic_default = gpro_t.g_mouse_flag;
+            MqttData_Publish_SetUltrasonic(gpro_t.g_mouse_flag ?  true : false);
+           
+        }
+
+//        // æ¸©åº¦å®šæ—¶ä¸ŠæŠ¥
+//        if (gpro_t.tx_wifi_temperature_f == 1) {
+//            gpro_t.tx_wifi_temperature_f++;
+//            MqttData_Publis_SetTemp(gctl_t.set_temperature_value);
+//           // tx_thread_sleep(20);
+//        }
+    }
+}
+
+
+
+
+
 
 

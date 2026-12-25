@@ -17,6 +17,7 @@
 #include "tim.h"
 #include "dma.h"
 #include "uart.h"
+#include "iwdg.h"
 
 
 /* Private includes ----------------------------------------------------------*/
@@ -92,11 +93,11 @@ void NVIC_Configuration(void)
   NVIC_SetPriority(TIM6_LPTIM_IRQn, 0);
   NVIC_EnableIRQ(TIM6_LPTIM_IRQn);
 
-  //NVIC_SetPriority(TIM17_IRQn, 0);
-  //NVIC_EnableIRQ(TIM17_IRQn);
-
   NVIC_SetPriority(UART1_IRQn, 1);
   NVIC_EnableIRQ(UART1_IRQn);
+
+  NVIC_SetPriority(UART2_IRQn, 2);
+  NVIC_EnableIRQ(UART2_IRQn);
 }
 
 
@@ -109,8 +110,13 @@ int main(void)
   RCC_Configuration();
   GPIO_Configuration();
   UART1_Configuration();
-  TIM6_Configuration(); 		 //TIM6基本定时配置
-  TIM17_Configuration(); 
+  UART2_Configuration();
+
+  TIM1_Configuration();
+  TIM3_Configuration();
+  TIM6_Configuration();
+  TIM14_Configuration();
+ 
 
   IWDG_Configuration();
   DMA_Configuration();

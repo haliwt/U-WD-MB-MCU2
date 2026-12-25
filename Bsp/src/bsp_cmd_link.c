@@ -31,7 +31,7 @@ void send_usart1_data(const uint8_t *pdata,uint8_t length)
 	**
 	*Function Name:sendData_Real_TimeHum(uint8_t hum,uint8_t temp)
 	*Function :
-	*Input Ref: humidity value and temperature value
+	*Input Ref: humidity value and gpro_t.dht11_temperature value
 	*Return Ref:NO
 	*
 *******************************************************************************/
@@ -41,7 +41,7 @@ void sendData_Real_TimeHum(uint8_t hum,uint8_t temp)
 	//crc=0x55;
 	outputBuf[0]=0xA5; //
 	outputBuf[1]=0x01; //main board device No: 0x10
-	outputBuf[2]=0x1A; //command : temperature of value 
+	outputBuf[2]=0x1A; //command : gpro_t.dht11_temperature of value 
 	outputBuf[3]=0x0F; // 0x0F : is data ,don't command data.
 	outputBuf[4]= 0x02; //data of length: 0x01 - 2 byte.
 	outputBuf[5] =hum;
@@ -101,7 +101,7 @@ void SendWifiData_To_PanelTime(uint8_t hours,uint8_t minutes,uint8_t seconds)
 /*********************************************************
  * 
  * Function Name:void SendData_Temp_Data(uint8_t tdata)
- * Function:send temperature value 
+ * Function:send gpro_t.dht11_temperature value 
  * 
 *********************************************************/
 void SendData_Set_Command(uint8_t cmd,uint8_t data)

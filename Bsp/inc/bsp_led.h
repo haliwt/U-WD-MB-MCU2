@@ -1,10 +1,11 @@
 #ifndef __BSP_LED_H
 #define __BSP_LED_H
+#include "ys32t031.h"
 #include "main.h"
 
 
 
-
+#if 0
 #define LED_PLASMA_OFF()             do{LED_PLASMA_GPIO_Port-> BSRR = LL_LED_PLASMA_Pin;}while(0)//{GPIO_SetBits(PLASMA_GPIO_PORT, PLASMA_PIN);}
 #define LED_PLASMA_ON()            do{LED_PLASMA_GPIO_Port-> BSRR =(uint32_t)LL_LED_PLASMA_Pin <<16;}while(0)//{GPIO_ResetBits(PLASMA_GPIO_PORT, PLASMA_PIN);}
 
@@ -23,7 +24,7 @@
 #define LED_MOUSE_OFF()             do{LED_MOUSE_GPIO_Port->BSRR = LL_LED_MOUSE_Pin;}while(0)
 #define LED_MOUSE_ON()            do{LED_MOUSE_GPIO_Port->BSRR = (uint32_t)LL_LED_MOUSE_Pin<<16;}while(0)
 
-
+#else
 
 #define LED_POWER_ON()          do{LED_POWER_GPIO_Port->BSRR =(uint32_t)LL_LED_POWER_Pin<<16 ;}while(0)//{GPIO_ResetBits(LED_POWER_GPIO_PORT, LED_POWER_PIN);}
 #define LED_POWER_OFF()         do{LED_POWER_GPIO_Port->BSRR = LL_LED_POWER_Pin;}while(0)//GPIO_SetBits(LED_POWER_GPIO_PORT, LED_POWER_PIN);}
@@ -38,7 +39,7 @@
 
 
 
-
+#endif 
 
 
 void all_led_off(void);
