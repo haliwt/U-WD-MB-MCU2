@@ -81,7 +81,7 @@ void System_Status_PowerOn(void)
 	gpro_t.wifi_run_step=0;
 	gpro_t.wifi_off_step=0;
 	gpro_t.get_rx_beijing_time_enable=0;
-	wifi_check_net_f = 0;
+
 
 	// 2. è®¾å®šå¯åŠ¨é»˜è®¤å‚æ•°
 	gpro_t.set_up_temperature_value = 40;	// é»˜è®¤è®¾å®šæ¸©åº¦ 40Â°C

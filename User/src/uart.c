@@ -397,6 +397,33 @@ void UART2_TX_RX_DMA_Init(void)
   //  LL_DMA_EnableChannel(DMA,LL_DMA_CHANNEL_1);
 
 }
+/**
+  * @brief  UART1 DMA 发送函数（非阻塞）
+  * @param  pData: 待发送的数据缓冲区指针
+  * @param  Size:  发送数据长度
+  */
+void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
+{
+
+  /* 1. 安全边界检查：指针为空或长度为0时直接退出，拒绝非法非法操作 */
+  if (pData == NULL || Size == 0) return ;
+  /* 1. 等待上一次 DMA 发送完成（如果通道还开启着，说明还没发完） */
+ // while(LL_DMA_IsActiveFlag_TC2(DMA)!= SET);  //wait transmit finish     
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_2) > 0);
+
+
+  LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
+  /* 2. 清除通道 2 的传输完成标志位 */
+  LL_DMA_ClearFlag_TC2(DMA);
+
+  /* 3. 动态重新配置内存地址和数据长度 */
+  LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_2, (uint32_t)pData);
+  LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_2, Size);
+
+  /* 4. 使能 DMA 通道，立刻启动硬件级发送 */
+  LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_2);
+}
+
 
 /**
   * @brief  UART2 DMA 发送函数（非阻塞）
