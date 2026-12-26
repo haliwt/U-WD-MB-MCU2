@@ -50,7 +50,6 @@ void beep_short_beep(void)
 	LL_TIM_OC_SetCompareCH1(TIM14, 0);
 	     
 
-
 }
 
 void fan_err_beep_on(void)

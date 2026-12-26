@@ -186,10 +186,12 @@ void usart1_isr_callback_handler(uint8_t data)
 
 }
 #else 
+UartRxFrame_t rx_frame;
+
 void usart1_isr_callback_handler(uint8_t data)
 {
     static uint8_t rx_state = 0;
-    static UartRxFrame_t rx_frame;
+   // static UartRxFrame_t rx_frame;
 
     switch (rx_state)
     {

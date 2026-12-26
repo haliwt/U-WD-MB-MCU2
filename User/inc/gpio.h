@@ -49,8 +49,8 @@
 #define TEMP_GPIO_Port 					GPIOB
 #define LL_TEMP_Pin 					LL_GPIO_PIN_13
 
-#define MUTE_CTL_GPIO_Port GPIOB
-#define LL_MUTE_CTL_Pin LL_GPIO_PIN_15
+#define MUTE_CTL_GPIO_Port 				GPIOB
+#define LL_MUTE_CTL_Pin 				LL_GPIO_PIN_15
 
 
 

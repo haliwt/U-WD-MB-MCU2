@@ -192,10 +192,18 @@ void UART1_IRQHandler(void)
 }
 
 /**
-  * @brief  This function handles UART2_IRQn wifi.
+  * @brief  This function handles UART2_IRQn.
   * @param  None
   * @retval None
   */
+void UART2_IRQHandler(void)
+{
+  extern void UART2_Int_Call(void);
+  UART2_Int_Call();
+  /* USER CODE BEGIN UART2_IRQHandler */
+  
+  /* USER CODE END UART2_IRQHandler */
+}
 
 
 /* USER CODE BEGIN 1 */

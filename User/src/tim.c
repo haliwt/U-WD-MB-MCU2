@@ -54,6 +54,9 @@ void TIM3_Configuration(void)
   TIM_OC_InitStruct.OCPolarity = LL_TIM_OCPOLARITY_LOW;
   TIM_OC_InitStruct.OCIdleState = LL_TIM_OCIDLESTATE_LOW;
   LL_TIM_OC_Init(TIM3,LL_TIM_CHANNEL_CH1, &TIM_OC_InitStruct);
+  
+  /* 开启通道 1 并触发更新事件加载寄存器，初始先关闭计数器 */
+  LL_TIM_CC_EnableChannel(TIM3, LL_TIM_CHANNEL_CH1);
 
   LL_TIM_EnableCounter(TIM3);
   LL_TIM_EnableAllOutputs(TIM3);

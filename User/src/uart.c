@@ -191,10 +191,15 @@ void UART2_DMA_Wifi_Send(const uint8_t *pData, uint16_t Size)
 ******************************************************************************/
 void UART1_Int_Call(void)
 {
+  uint8_t res;
+
   if(LL_UART_IsActiveFlag_RXNE(UART1)&& LL_UART_IsEnabledIT_RXNE(UART1))
   {
     /* USER CODE BEGIN Code_UART1_Int_Call_UART_FLAG_RXNE */
     // UART_ReceiveData(UART1);
+	res = UART1->RDR;
+
+	usart1_isr_callback_handler(res);
     
     /* USER CODE END Code_UART1_Int_Call_UART_FLAG_RXNE */
   }
@@ -243,11 +248,15 @@ void UART1_Configuration(void)
 ******************************************************************************/
 void UART2_Int_Call(void)
 {
+  uint8_t res;
+
+
   if(LL_UART_IsActiveFlag_RXNE(UART2)&& LL_UART_IsEnabledIT_RXNE(UART2))
   {
     /* USER CODE BEGIN Code_UART2_Int_Call_UART_FLAG_RXNE */
     // UART_ReceiveData(UART2);
-    
+      res = UART2->RDR;
+      usart2_rx_callback_invoke(res);
     /* USER CODE END Code_UART2_Int_Call_UART_FLAG_RXNE */
   }
 
@@ -405,11 +414,20 @@ void UART2_TX_RX_DMA_Init(void)
 void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
 {
 
+   uint32_t timeout = 100000;
+
   /* 1. 安全边界检查：指针为空或长度为0时直接退出，拒绝非法非法操作 */
   if (pData == NULL || Size == 0) return ;
   /* 1. 等待上一次 DMA 发送完成（如果通道还开启着，说明还没发完） */
  // while(LL_DMA_IsActiveFlag_TC2(DMA)!= SET);  //wait transmit finish     
-  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_2) > 0);
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_2) > 0){
+
+        if (--timeout == 0)
+		 {
+			 break; /* 超时保护，防止极端异常下卡死触发看门狗复位 */
+		 }
+
+  }
 
 
   LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
@@ -433,11 +451,23 @@ void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
 void UART2_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
 {
 
+     uint32_t timeout = 100000;
+
   /* 1. 安全边界检查：指针为空或长度为0时直接退出，拒绝非法非法操作 */
   if (pData == NULL || Size == 0) return ;
+  
   /* 1. 等待上一次 DMA 发送完成（如果通道还开启着，说明还没发完） */
  // while(LL_DMA_IsActiveFlag_TC2(DMA)!= SET);  //wait transmit finish     
-  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_4) > 0);
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_4) > 0){
+
+
+         if (--timeout == 0)
+		 {
+			 break; /* 超时保护，防止极端异常下卡死触发看门狗复位 */
+		 }
+
+
+  }
 
 
   LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_4);

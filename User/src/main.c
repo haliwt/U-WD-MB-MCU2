@@ -90,13 +90,13 @@ void NVIC_Configuration(void)
 {
   LL_EXTI_InitTypeDef EXTI_InitStruct = {0};
 
-  NVIC_SetPriority(TIM6_LPTIM_IRQn, 0);
+  NVIC_SetPriority(TIM6_LPTIM_IRQn,0);
   NVIC_EnableIRQ(TIM6_LPTIM_IRQn);
 
-  NVIC_SetPriority(UART1_IRQn, 1);
+  NVIC_SetPriority(UART1_IRQn, 2);
   NVIC_EnableIRQ(UART1_IRQn);
 
-  NVIC_SetPriority(UART2_IRQn, 2);
+  NVIC_SetPriority(UART2_IRQn, 3);
   NVIC_EnableIRQ(UART2_IRQn);
 }
 
@@ -125,6 +125,7 @@ int main(void)
 
   NVIC_Configuration();
   /* USER CODE BEGIN 1 */
+   LL_IWDG_ReloadCounter(IWDG);
     bsp_init();
    tx_kernel_enter(); 
   /* USER CODE END 1 */

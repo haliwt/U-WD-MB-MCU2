@@ -22,25 +22,22 @@
 ***********************************************************************************************************/
 
 #define STACK_SIZE_KEY  256//512//256//512//1792//3072//2048//1024//896//768
-#define STACK_SIZE_DECODER  256//512//512//256
-#define STACK_SIZE_UI    1536//1536//1024//256
+#define STACK_SIZE_DECODER  512//512//512//256
+#define STACK_SIZE_UI     1024//1536//1024//256
 #define STACK_SIZE_EVENT  512
 //#define  TX_TIMER_THREAD_STACK_SIZE   128
 
 static TX_THREAD s_decoder_thread;
-
 static TX_THREAD s_ui_thread; //thread_ui
 
 #if WD_MB01_S01_S02
 	static TX_THREAD s_key_thread;
 	static TX_THREAD s_key_event_thread; //s-> static 
+	TX_EVENT_FLAGS_GROUP key_event;
+	/* 定义信号量 */
+    //TX_SEMAPHORE wifi_semaphore;
 #endif 
-/* 定义信号量 */
-//TX_SEMAPHORE wifi_semaphore;
 
-TX_EVENT_FLAGS_GROUP key_event;
-
-//TX_TIMER beep_timer;
 TX_QUEUE g_usart1_rx_queue;
 static ULONG g_usart1_queue_mem[QUEUE_DEPTH * TX_4_ULONG];
 
@@ -63,9 +60,16 @@ __attribute__((aligned(8))) static UCHAR s_decoder_stack[STACK_SIZE_DECODER];
 
 
 static void decoder_thread_entry(ULONG thread_input);
-static void key_thread_entry(ULONG thread_input);
 static void ui_thread_entry(ULONG thread_input);
+
+
+#if WD_MB01_S01_S02
+
+static void key_thread_entry(ULONG thread_input);
+
 static void key_event_thread_entry(ULONG thread_input);
+
+#endif
 /* 定时器回调函数 */
 //void my_timer_callback(ULONG input);
 	
@@ -87,14 +91,15 @@ volatile ULONG unused_ui,unused_key,unused_decoder,unused_event ;
 
 #endif 
 
-/*
-*********************************************************************************************************
+/**********************************************************************************************
+*
 *	函 数 名: tx_application_define
 *	功能说明: ThreadX专用的任务创建，通信组件创建函数
 *	形    参: first_unused_memory  未使用的地址空间
 *	返 回 值: 无
-*********************************************************************************************************
-*/
+*
+***********************************************************************************************/
+UINT ret_decoder, ret_ui;
 void tx_application_define(void *first_unused_memory)
 {
 
@@ -152,7 +157,8 @@ void tx_application_define(void *first_unused_memory)
 	#endif 
    	   
 	/**************创建统计任务*********************/
-    tx_thread_create(&s_decoder_thread,                 /* 任务控制块地址 */    
+  #if 1
+    ret_decoder= tx_thread_create(&s_decoder_thread,                 /* 任务控制块地址 */    
                        "DecoderPro",                    /* 任务名 */
                        decoder_thread_entry,            /* 启动任务函数地址 */
                        0,                               /* 传递给任务的参数 */
@@ -163,10 +169,10 @@ void tx_application_define(void *first_unused_memory)
                        TX_NO_TIME_SLICE,                /* 不开启时间片 */
                        TX_AUTO_START);                  /* 创建后立即启动 */
 
-
+    #endif 
 				   
 
-    tx_thread_create(&s_ui_thread,                  /* 任务控制块地址 */    
+    ret_ui = tx_thread_create(&s_ui_thread,                  /* 任务控制块地址 */    
                        "UiPro",                     /* 任务名 */
                        ui_thread_entry,             /* 启动任务函数地址 */
                        0,                           /* 传递给任务的参数 */
@@ -257,11 +263,12 @@ void tx_application_define(void *first_unused_memory)
 #if DEBUG_ENABLE_FLAG
 	 debug_stack_ui_check();
 #endif 
-	tx_thread_sleep(1);//10ms * 2 = 20ms  
+	tx_thread_sleep(10);//10ms * 2 = 20ms  
 	
     } 
 }
-
+ 
+#if WD_MB01_S01_S02
 /**
   * @brief	:  static void vTaskStart(void *pvParameters
   * @note	 
@@ -412,6 +419,7 @@ void tx_application_define(void *first_unused_memory)
 	}
       
  }
+ #endif 
  /********************************************************************************
 	 **
 	 *Function Name:

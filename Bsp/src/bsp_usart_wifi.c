@@ -874,35 +874,8 @@ static uint8_t s_uart2_tx_dma_buf[256];
 
 void send_usart2_data(const uint8_t *pdata, uint8_t length)
 {
-    /* 1. 安全边界检查 */
-    if (pdata == NULL || length == 0)
-    {
-        return;
-    }
-
-    /* 2. 等待上一次 DMA 搬运完成（防止前一次数据还没发完就被覆盖） */
-    while (LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && (LL_DMA_GetDataLength(DMA, LL_DMA_CHANNEL_4) > 0))
-    {
-    }
-    /* 确保串口硬件移位寄存器也把最后一字节发完（可选，防粘包或丢尾字节） */
-    while (!LL_UART_IsActiveFlag_TC(UART2))
-    {
-    }
-
-    /* 3. 拷贝数据到静态 DMA 缓冲区（彻底解决外部传入局部栈数组导致发送乱码的问题） */
-    memcpy(s_uart2_tx_dma_buf, pdata, length);
-
-    /* 4. 关闭通道并清除标志位，准备重新配置 */
-    LL_DMA_DisableChannel(DMA, LL_DMA_CHANNEL_4);
-    LL_DMA_ClearFlag_TC2(DMA);
-    LL_UART_ClearFlag_TC(UART2);
-
-    /* 5. 更新本次发送的内存源地址和数据长度 */
-    LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_4, (uint32_t)s_uart2_tx_dma_buf);
-    LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_4, length);
-
-    /* 6. 使能 DMA 通道，启动后台硬件发送（函数立刻返回，不阻塞 CPU） */
-    LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_4);
+    
+	UART2_DMA_Disp_Send(pdata, length);
 }
 
 
