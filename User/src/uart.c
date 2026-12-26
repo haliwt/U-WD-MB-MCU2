@@ -233,6 +233,9 @@ void UART1_Configuration(void)
   UART_InitStructure.TransferDirection = LL_UART_DIRECTION_TX_RX;
   LL_UART_Init(UART1, &UART_InitStructure);
 
+  //2026-12-26
+  LL_UART_EnableDMAReq_TX(UART1);
+
   LL_UART_EnableIT_RXNE(UART1);
   LL_UART_EnableIT_TC(UART1);
 
@@ -286,6 +289,9 @@ void UART2_Configuration(void)
   UART_InitStructure.Parity = LL_UART_PARITY_NONE;
   UART_InitStructure.TransferDirection = LL_UART_DIRECTION_TX_RX;
   LL_UART_Init(UART2, &UART_InitStructure);
+
+  //2026-12-26
+  LL_UART_EnableDMAReq_TX(UART2);
 
   LL_UART_EnableIT_RXNE(UART2);
   LL_UART_EnableIT_TC(UART2);
@@ -420,7 +426,9 @@ void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
   if (pData == NULL || Size == 0) return ;
   /* 1. 等待上一次 DMA 发送完成（如果通道还开启着，说明还没发完） */
  // while(LL_DMA_IsActiveFlag_TC2(DMA)!= SET);  //wait transmit finish     
-  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_2) > 0){
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_2) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_2) > 0);
+  #if 0
+  {
 
         if (--timeout == 0)
 		 {
@@ -428,7 +436,7 @@ void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
 		 }
 
   }
-
+  #endif
 
   LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
   /* 2. 清除通道 2 的传输完成标志位 */
@@ -437,6 +445,10 @@ void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
   /* 3. 动态重新配置内存地址和数据长度 */
   LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_2, (uint32_t)pData);
   LL_DMA_SetDataLength(DMA, LL_DMA_CHANNEL_2, Size);
+
+
+   /* 4. 确保 UART TX DMA 请求已使能，再启动 DMA */
+   //LL_UART_EnableDMAReq_TX(UART1);
 
   /* 4. 使能 DMA 通道，立刻启动硬件级发送 */
   LL_DMA_EnableChannel(DMA, LL_DMA_CHANNEL_2);
@@ -471,8 +483,8 @@ void UART2_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
 
 
   LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_4);
-  /* 2. 清除通道 2 的传输完成标志位 */
-  LL_DMA_ClearFlag_TC2(DMA);
+  /* 2. 清除通道 4 的传输完成标志位 */
+  LL_DMA_ClearFlag_TC4(DMA);
 
   /* 3. 动态重新配置内存地址和数据长度 */
   LL_DMA_SetMemoryAddress(DMA, LL_DMA_CHANNEL_4, (uint32_t)pData);

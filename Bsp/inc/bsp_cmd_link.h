@@ -5,8 +5,8 @@
 #define MAX_BUFFER_SIZE  12
 
 
-#define FRAME_DISPLAY_ID      0XA5
-#define FRAME_DISPLAY_CODE    0X02
+#define FRAME_MAIN_HEADER     0X5A
+#define FRAME_NUM             0x10
 
 
 
