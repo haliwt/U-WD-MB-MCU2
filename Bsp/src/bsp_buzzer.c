@@ -37,7 +37,7 @@
 void beep_short_beep(void)
 {
 	/* 1. 设置 TIM14 通道 1 比较值（开启蜂鸣器占空比） */
-	LL_TIM_OC_SetCompareCH1(TIM14, 8000);
+	LL_TIM_OC_SetCompareCH1(TIM14, 8000); //15999
 	
 	/* 2. 使能 TIM14 计数器（对应 TIM_Cmd(TIM14, ENABLE)） */
 	LL_TIM_EnableCounter(TIM14);
