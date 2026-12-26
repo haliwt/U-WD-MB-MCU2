@@ -256,6 +256,7 @@ void tx_application_define(void *first_unused_memory)
     power_on_off_handler();
 
     LL_IWDG_ReloadCounter(IWDG);
+     ultra_sound_on();
     
 
     flag_counter++;

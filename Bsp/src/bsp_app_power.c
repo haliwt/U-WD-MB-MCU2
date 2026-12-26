@@ -144,7 +144,7 @@ void System_Status_PowerOff(void)
 
 	#endif 
 	
-   // all_led_off();
+   
 	
 }
 

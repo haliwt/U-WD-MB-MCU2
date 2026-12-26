@@ -598,12 +598,7 @@ static void power_off_handler(void)
 
    static uint32_t wait_timeout = 0;
 
-    if ((int32_t)(tx_time_get() - wait_timeout) < 0) {
-        return;
-   }
-  
-
-	switch(gon_t.off_step){
+   switch(gon_t.off_step){
 	
 		 case 0:
 			gon_t.on_step =0;
@@ -612,7 +607,7 @@ static void power_off_handler(void)
 		    gpro_t.wifi_run_step = 0;
 			gpro_t.wifi_off_step =0;
 		
-			all_led_off();
+			power_off_mainboard_fun();
 	      
 			
 			times_counter =0;
@@ -709,7 +704,7 @@ static void power_off_handler(void)
 		break;
 
 		case 7:
-			
+				power_off_mainboard_fun();
             switch_flag = switch_flag ^ 0x01;
 		    if(gpro_t.wifi_connected_success_flag ==1 &&   gpro_t.gTimer_get_beijing_counter > 16){
 				 gpro_t.gTimer_get_beijing_counter = 0;

@@ -42,7 +42,7 @@
 #endif 
 
 
-void all_led_off(void);
+void power_off_mainboard_fun(void);
 
 void wifi_fast_led_state(void);
 

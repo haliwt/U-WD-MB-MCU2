@@ -4,7 +4,7 @@ void ultra_sound_on(void)
 {
 
    /* 1. 设置 TIM1 通道 3 的比较值（占空比） */
-	LL_TIM_OC_SetCompareCH3(TIM1,1280);
+	LL_TIM_OC_SetCompareCH1(TIM1,1280);//2559
 	
 	/* 2. 使能 TIM1 计数器（对应 TIM_Cmd） */
 	LL_TIM_EnableCounter(TIM1);
@@ -20,7 +20,7 @@ void ultra_sound_off(void)
 {
 
 	   /* 1. 设置 TIM1 通道 3 的比较值（占空比） */
-		LL_TIM_OC_SetCompareCH3(TIM1,0);
+		LL_TIM_OC_SetCompareCH1(TIM1,0);
 		
 		/* 2. 使能 TIM1 计数器（对应 TIM_Cmd） */
 		LL_TIM_DisableCounter(TIM1);

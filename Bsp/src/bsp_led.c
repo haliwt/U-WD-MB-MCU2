@@ -7,10 +7,11 @@
   *
 **/
 
-void all_led_off(void)
+void power_off_mainboard_fun(void)
 {
 
-	
+	PTC_OFF();
+	PLASMA_OFF();
 
 
 

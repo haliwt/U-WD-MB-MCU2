@@ -864,7 +864,7 @@ static void on_cmd_power(const uint8_t *pddata)
         gpro_t.g_power_flag = false;
 		gpro_t.external_display_flag = true;
 		send_ack_with_delay(0x01, 0x00);
-        //power_off_peripheral_handler();
+        power_off_peripheral_handler();
        
     }
 }
@@ -910,7 +910,7 @@ static void on_cmd_plasma(const uint8_t *pddata)
 	else {
 		 beep_short_beep();
         gpro_t.g_plasma_flag = 0;
-       
+        PLASMA_OFF();
         send_ack_with_delay(0x03, 0x00);
 		tx_thread_sleep(2);
     }
@@ -1063,7 +1063,8 @@ static void on_cmd_sound_answer(const uint8_t *pdata)
 // 0x19: works 2 hours ,then have a rest 10 minutes ->notice 
 static void on_cmd_two_works(const uint8_t *pdata)
 {
-	if(pdata[3]==1){ // works run four recach 2 hours 
+
+   if(pdata[3]==1){ // works run four recach 2 hours 
 
 	    cycle_timer_t.wr_new_rest_ten_minutes_flag = true;
 	    PTC_OFF(); //ptc off;
