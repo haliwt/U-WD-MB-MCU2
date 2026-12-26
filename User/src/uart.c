@@ -435,7 +435,7 @@ void UART1_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
 		 }
 
   }
-  #endif
+  
 
   LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_2);
   /* 2. 清除通道 2 的传输完成标志位 */

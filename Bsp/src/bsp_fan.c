@@ -22,7 +22,7 @@ void fan_wind_speed_middle(void)
 		
 void fan_wind_speed_full(void)
 {
-	fan_set_pwm_value(2560);//pwm duty 100% = 2560.
+	fan_set_pwm_value(0);//pwm duty 100% = 2560.
 	
 }
 
@@ -93,7 +93,7 @@ void fan_stop(void)
 {
 
     /* 1. 设置 TIM16 通道 1 的比较值（占空比） */
-	LL_TIM_OC_SetCompareCH1(TIM3, 0);
+	LL_TIM_OC_SetCompareCH1(TIM3, 2560);//0
 	
 	/* 2. 使能 TIM16 计数器（对应 TIM_Cmd） */
 	LL_TIM_DisableCounter(TIM3);
