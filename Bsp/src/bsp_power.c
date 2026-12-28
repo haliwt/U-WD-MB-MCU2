@@ -86,7 +86,7 @@ TimeSharingTask_t g_tasks[] = {
     {0, 30000U,    handler_repeat_link_net},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
     {0, 270,       handler_wifi_report},
     {0, 300,       handler_read_dht11_to_outside_diplay},
-    {0, 18000,     handler_wifi_get_beijing_time},   /* 18000 ticks = 180.0s = 3åˆ†é’Ÿ */
+    {0, 1800,      handler_wifi_get_beijing_time},   /* 18000 ticks = 180.0s = 3åˆ†é’Ÿ */
     {0, 6300,      handler_report_wifi_tecent},  /*63s = 63 * 100ms =  6300   */
     {0, 12400,     handler_wifi_notice}         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
     

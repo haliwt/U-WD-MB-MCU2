@@ -93,7 +93,7 @@ void NVIC_Configuration(void)
   NVIC_SetPriority(TIM6_LPTIM_IRQn,0);
   NVIC_EnableIRQ(TIM6_LPTIM_IRQn);
 
-  NVIC_SetPriority(UART1_IRQn, 2);
+  NVIC_SetPriority(UART1_IRQn, 1);
   NVIC_EnableIRQ(UART1_IRQn);
 
   NVIC_SetPriority(UART2_IRQn, 2);
