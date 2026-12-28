@@ -612,12 +612,17 @@ void MqttData_Publis_SetTime(uint8_t time)
     *Input Ref: NO
     *Return Ref:NO
     *
-*****************************************************************************/	 	
+*****************************************************************************/	 
+#if 1
+
+
 void link_wifi_net_handler(void)
 {
     static uint32_t uid;
     static uint32_t wait_timeout = 0; // 新增：用于非阻塞等待的时间戳
-    static uint8_t time_link_net_counter;
+   
+    uint32_t now = tx_time_get();
+ 
 	message[0] = '\0'; // 只需将第一个字符设为结束符，逻辑上就成了空字符串
 
 	// 如果当前正处于“等待响应”的时间段内，直接跳出，让 UI 任务跑别的 Slot
@@ -631,9 +636,7 @@ void link_wifi_net_handler(void)
 			case 0:
 
               send_usart2_data((const uint8_t *)"AT+RST\r\n", strlen("AT+RST\r\n"));
-        
-            
-               tx_thread_sleep(20);//10ms * 100 = 1000s 
+               tx_thread_sleep(300);//10ms * 100 = 1000s 
                wait_timeout = tx_time_get() + 300;
   	
 			  	gpro_t.link_wifi_step  = 1;
@@ -641,57 +644,46 @@ void link_wifi_net_handler(void)
 			break;
 
             case 1:
-               // WIFI_IC_ENABLE();
               
                 send_usart2_data((const uint8_t *)"AT+CWMODE=3\r\n", strlen("AT+CWMODE=3\r\n"));
                 tx_thread_sleep(20);
-                wait_timeout = tx_time_get() + 200;//tx_thread_sleep(200);
+                 wait_timeout = tx_time_get() + 700U; /* 最长等 5s（按 10ms/tick 估算） */
                 uid =Get_Unique_ID_32bit();
-			  
-                 gpro_t.link_wifi_step  = 2;
-				
-                  time_link_net_counter=0;
+			     gpro_t.link_wifi_step  = 2;
 
             break;
 
-            case 2:
+	
+             case 2:
 		
-                 if(time_link_net_counter  > 6){
-                    
-					time_link_net_counter=0;
-
-                        // WIFI_IC_ENABLE();
-            			
-                       message_len = sprintf((char *)message, "AT+TCPRDINFOSET=1,\"%s\",\"%s\",\"UYIJIA01-%d\"\r\n", PRODUCT_ID, DEVICE_SECRET,uid);
+               
+            		   message_len = sprintf((char *)message, "AT+TCPRDINFOSET=1,\"%s\",\"%s\",\"UYIJIA01-%d\"\r\n", PRODUCT_ID, DEVICE_SECRET,uid);
             		   send_usart2_data((const uint8_t *)message,message_len);
             	  	   tx_thread_sleep(20);
                       
                         //tx_thread_sleep(300);//10ms * 100 
-                        wait_timeout = tx_time_get() + 300;//10ms * 300 =3s
+                        wait_timeout = tx_time_get() + 700;//10ms * 300 =3s
       
 						gpro_t.link_wifi_step  = 3;
 
-                 }   
-		
-
-            break;
+             break;
 
 
             case 3:
-            if(time_link_net_counter   > 6){
-                      time_link_net_counter  = 0;
-                  
+          
+             
                 send_usart2_data((const uint8_t *)"AT+TCDEVREG\r\n", strlen("AT+TCDEVREG\r\n"));
               
 			     tx_thread_sleep(20);//10ms * 100 
 
-				 wait_timeout = tx_time_get() + 200;
+				 wait_timeout = tx_time_get() + 900;
+				
 
 				 gpro_t.link_wifi_step  = 4;
 		
-                 time_link_net_counter  =0;
+               
                 
-            }
+            
 	
 
             break;
@@ -699,16 +691,15 @@ void link_wifi_net_handler(void)
 
             case 4:
 		
-                 if(time_link_net_counter   > 9){//5
-                   time_link_net_counter  = 0;
+               
 
-                   gpro_t.wifi_linking_tencent_flag =1;
-				   
+                  gpro_t.wifi_linking_tencent_flag =1; 
+				   wait_timeout = tx_time_get() + 200;
 
 					gpro_t.link_wifi_step  = 5;
           
                
-                 }
+                 
             
             break;
 
@@ -718,10 +709,10 @@ void link_wifi_net_handler(void)
 	          message_len =  sprintf((char *)message, "AT+TCSAP=\"UYIJIA01-%d\"\r\n",uid);
               send_usart2_data((const uint8_t *)message,message_len);
 	            tx_thread_sleep(20);//10ms * 100 
-	            wait_timeout = tx_time_get() + 300;
+	            wait_timeout = tx_time_get() + 1000;
 				gpro_t.link_wifi_step  = 20;
 	
-                time_link_net_counter  = 0;
+               
 
                     
 
@@ -729,13 +720,13 @@ void link_wifi_net_handler(void)
 
 			case 20 : //WT.EDIT 2026-07-03 add item
 
-			  if(time_link_net_counter  > 4){
-				   time_link_net_counter  = 0;
+			 
 			
+				   wait_timeout = tx_time_get() + 100;
 
 			       gpro_t.link_wifi_step  = 6;
 
-			  }
+			  
             break;
 
             case 6: 
@@ -748,10 +739,11 @@ void link_wifi_net_handler(void)
              send_usart2_data((const uint8_t *)"AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"));
 	
 			  tx_thread_sleep(20);//10ms * 100 
+			  wait_timeout = tx_time_get() + 800;
 
 
 			  gpro_t.link_wifi_step  = 7;
-			  time_link_net_counter  = 0;
+			  
 				 
             }
             
@@ -761,9 +753,9 @@ void link_wifi_net_handler(void)
             case 7:
 	
 
-            if( time_link_net_counter   > 7){
+         
 
-             if(gpro_t.wifi_connected_success_flag==1){
+               if(gpro_t.wifi_connected_success_flag==1){
 			
 	           
                
@@ -790,7 +782,7 @@ void link_wifi_net_handler(void)
 				  
                  }
                 
-               }
+             
 
             break;
 
@@ -816,7 +808,183 @@ void link_wifi_net_handler(void)
         }
 
 }
+#else 
 
+
+/* 建议在接收解析中拆成两个标志，避免互相覆盖 */
+ volatile uint8_t g_wifi_ready_flag;          /* 收到模组 "ready" 后置 1 */
+volatile uint8_t g_mqtt_connected_flag;    /* 收到 MQTT 连接成功响应后置 1 */
+
+enum
+{
+    WIFI_STEP_RST = 0,
+    WIFI_STEP_WAIT_READY,
+    WIFI_STEP_CWMODE,
+    WIFI_STEP_INFOSET,
+    WIFI_STEP_DEVREG,
+    WIFI_STEP_LINK_FLAG,
+    WIFI_STEP_SAP,
+    WIFI_STEP_WAIT_SAP,
+    WIFI_STEP_MQTT_CONN,
+    WIFI_STEP_WAIT_MQTT,
+    WIFI_STEP_SUCCESS,
+    WIFI_STEP_FAIL = 0xFE
+};
+
+void link_wifi_net_handler(void)
+{
+    static uint32_t uid;
+    static uint32_t step_deadline = 0U;
+    static uint8_t  retry_cnt = 0U;
+    uint32_t now = tx_time_get();
+
+    message[0] = '\0';
+
+    switch (gpro_t.link_wifi_step)
+    {
+        case WIFI_STEP_RST:
+            g_wifi_ready_flag = 0U;
+            g_mqtt_connected_flag = 0U;
+            retry_cnt = 0U;
+
+            send_usart2_data((const uint8_t *)"AT+RST\r\n", (uint8_t)strlen("AT+RST\r\n"));
+            step_deadline = now + 500U; /* 最长等 5s（按 10ms/tick 估算） */
+            gpro_t.link_wifi_step = WIFI_STEP_WAIT_READY;
+            break;
+
+        case WIFI_STEP_WAIT_READY:
+            /* 优先等模组打印 ready，超时再兜底继续，避免卡死 */
+            if (g_wifi_ready_flag == 1U || (int32_t)(now - step_deadline) >= 0)
+            {
+                g_wifi_ready_flag = 0U;
+                gpro_t.link_wifi_step = WIFI_STEP_CWMODE;
+            }
+            break;
+
+        case WIFI_STEP_CWMODE:
+            send_usart2_data((const uint8_t *)"AT+CWMODE=3\r\n", (uint8_t)strlen("AT+CWMODE=3\r\n"));
+             uid = Get_Unique_ID_32bit(); 
+        
+            step_deadline = now + 80U;
+            gpro_t.link_wifi_step = WIFI_STEP_INFOSET;
+            break;
+
+        case WIFI_STEP_INFOSET:
+            if ((int32_t)(now - step_deadline) < 0)
+            {
+                break;
+            }
+            message_len = (uint16_t)snprintf(
+                (char *)message,
+                sizeof(message),
+                "AT+TCPRDINFOSET=1,\"%s\",\"%s\",\"UYIJIA01-%lu\"\r\n",
+                PRODUCT_ID,
+                DEVICE_SECRET,
+                (unsigned long)uid
+            );
+            send_usart2_data((const uint8_t *)message, (uint8_t)message_len);
+            step_deadline = now + 80U;
+            gpro_t.link_wifi_step = WIFI_STEP_DEVREG;
+            break;
+
+        case WIFI_STEP_DEVREG:
+            if ((int32_t)(now - step_deadline) < 0)
+            {
+                break;
+            }
+            send_usart2_data((const uint8_t *)"AT+TCDEVREG\r\n", (uint8_t)strlen("AT+TCDEVREG\r\n"));
+            step_deadline = now + 100U;
+            gpro_t.link_wifi_step = WIFI_STEP_LINK_FLAG;
+            break;
+
+        case WIFI_STEP_LINK_FLAG:
+            if ((int32_t)(now - step_deadline) < 0)
+            {
+                break;
+            }
+            gpro_t.wifi_linking_tencent_flag = 1U;
+            gpro_t.link_wifi_step = WIFI_STEP_SAP;
+            break;
+
+        case WIFI_STEP_SAP:
+            message_len = (uint16_t)snprintf(
+                (char *)message,
+                sizeof(message),
+                "AT+TCSAP=\"UYIJIA01-%lu\"\r\n",
+                (unsigned long)uid
+            );
+            send_usart2_data((const uint8_t *)message, (uint8_t)message_len);
+            step_deadline = now + 60U;
+            gpro_t.link_wifi_step = WIFI_STEP_WAIT_SAP;
+            break;
+
+        case WIFI_STEP_WAIT_SAP:
+            if ((int32_t)(now - step_deadline) < 0)
+            {
+                break;
+            }
+            /* 若之前把 wifi_connected_success_flag 当作 SAP/Wi-Fi 连上标志，可在此判断 */
+            if (gpro_t.wifi_connected_success_flag == 1U)
+            {
+                gpro_t.wifi_connected_success_flag = 0U;
+                retry_cnt = 0U;
+                gpro_t.link_wifi_step = WIFI_STEP_MQTT_CONN;
+            }
+            else if (++retry_cnt < 5U)
+            {
+                step_deadline = now + 100U; /* 再等一轮 */
+            }
+            else
+            {
+                gpro_t.link_wifi_step = WIFI_STEP_FAIL;
+            }
+            break;
+
+        case WIFI_STEP_MQTT_CONN:
+            g_mqtt_connected_flag = 0U;
+            send_usart2_data(
+                (const uint8_t *)"AT+TCMQTTCONN=1,5000,240,0,1\r\n",
+                (uint8_t)strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n")
+            );
+            step_deadline = now + 300U; /* 给 MQTT 建连留足超时窗口 */
+            gpro_t.link_wifi_step = WIFI_STEP_WAIT_MQTT;
+            break;
+
+        case WIFI_STEP_WAIT_MQTT:
+            if (g_mqtt_connected_flag == 1U)
+            {
+                gpro_t.link_wifi_step = WIFI_STEP_SUCCESS;
+            }
+            else if ((int32_t)(now - step_deadline) >= 0)
+            {
+                gpro_t.link_wifi_step = WIFI_STEP_FAIL;
+            }
+            break;
+
+        case WIFI_STEP_SUCCESS:
+            MqttData_Publish_SetOpen(0x01);
+            SendData_Set_Command(0x1F, 0x01);
+            Subscriber_Data_FromCloud_Handler();
+            gpro_t.wifi_run_step = 0;
+            gpro_t.link_wifi_step = WIFI_STEP_FAIL;
+            break;
+
+        case WIFI_STEP_FAIL:
+            SendData_Set_Command(0x1F, 0x00);
+            break;
+
+        default:
+            gpro_t.link_wifi_step = WIFI_STEP_RST;
+            break;
+    }
+}
+
+
+
+
+
+
+#endif 
 
 
 

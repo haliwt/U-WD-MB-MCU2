@@ -373,7 +373,7 @@ void Parse_Tencent_Data(void)
 		    return ;
 
 		} 
-        else if((p1 = strstr((const char *)wifi_t.rx_data_array, "\"gpro_t.dht11_temperature\":")) != NULL && gpro_t.g_power_flag == 1){
+        else if((p1 = strstr((const char *)wifi_t.rx_data_array, "\"temperature\":")) != NULL && gpro_t.g_power_flag == 1){
 	 
 
        gpro_t.set_up_temperature_value =  atoi(p1 + 14);
@@ -749,7 +749,6 @@ void Wifi_Rx_InputInfo_Handler(void)
     
   if(strstr((const char*)wifi_t.rx_data_array,"+TCSAP:WIFI_CONNECT_SUCCESS")){
     gpro_t.wifi_connected_success_flag=1;
-
   }
 
   if(strstr((const char*)wifi_t.rx_data_array,"+TCMQTTCONN:OK")){
@@ -867,15 +866,91 @@ void send_usart2_data(const uint8_t *pdata, uint8_t length)
     {
     }
 }
-#else 
+#endif 
 /* 建议定义为 static 全局数组，确保 DMA 后台搬运期间内存绝对安全有效 */
-static uint8_t s_uart2_tx_dma_buf[256];
+//static uint8_t s_uart2_tx_dma_buf[256];
 
-
+#if 0 
 void send_usart2_data(const uint8_t *pdata, uint8_t length)
 {
     
 	UART2_DMA_Disp_Send(pdata, length);
+	
+}
+
+#else
+
+void send_usart2_data(const uint8_t *pdata, uint8_t length)
+{
+#if 1
+    uint8_t i;
+    uint32_t timeout;
+
+    /* 1. 边界检查 */
+    if (pdata == NULL || length == 0)
+    {
+        return;
+    }
+
+    /* 2. 防止从 DMA 模式切回轮询模式时，硬件仍挂着 DMAT 请求或 TE 未使能导致 TXE 永远为 0 */
+   // LL_UART_DisableDMAReq_TX(UART2);
+	#if 0
+	    if (!LL_UART_IsEnabled(UART2))
+	    {
+	        LL_UART_Enable(UART2);
+	    }
+	    LL_UART_EnableDirectionTx(UART2);
+	#endif 
+
+    /* 3. 逐字节发送（带超时保护，彻底杜绝死循环） */
+    for (i = 0; i < length; i++)
+    {
+        timeout = 600000; // 64MHz 主频下约 5~10ms 超时
+        while (!LL_UART_IsActiveFlag_TXE(UART2))
+        {
+            if (--timeout == 0)
+            {
+                return;
+            }
+        }
+
+        LL_UART_TransmitData8(UART2, pdata[i]);
+    }
+
+    /* 4. 等待最后一字节完全发送完成 (TC) */
+    timeout = 600000;
+    while (!LL_UART_IsActiveFlag_TC(UART2))
+    {
+        if (--timeout == 0)
+        {
+            return;
+        }
+    }
+#else 
+
+	if (pdata == NULL || length == 0U)
+	  {
+		  return;
+	  }
+	
+	  for (uint8_t i = 0U; i < length; i++)
+	  {
+		  /* 等待发送数据寄存器为空（TXE / TXFE），按实际 LL 宏替换 */
+		  while (!LL_UART_IsActiveFlag_TXE(UART2))
+		  {
+		  }
+	
+		  /* 写入发送数据，按实际 LL 函数与实例名替换 */
+		  LL_UART_TransmitData8(UART2, pdata[i]);
+	  }
+	
+	  /* 若后续要关时钟、进低功耗或切换 485 方向，建议再等发送完成（TC） */
+	  while (!LL_UART_IsActiveFlag_TC(UART2))
+	  {
+	  }
+
+
+#endif
 }
 
 

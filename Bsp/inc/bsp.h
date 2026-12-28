@@ -108,7 +108,7 @@ typedef struct _main_ref{
  bool wifi_read_net_data_flag;
  bool wifi_linking_tencent_flag;
  bool wifi_connected_success_flag;
- bool link_wifi_step;
+ uint8_t link_wifi_step;
  bool phone_app_timer_power_on_flag;
  bool  is_doing_connet_wifi_flag;
  bool  wifi_led_fast_blink; 

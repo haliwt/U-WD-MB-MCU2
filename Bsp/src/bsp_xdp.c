@@ -889,6 +889,7 @@ static void on_cmd_ptc(const uint8_t *pddata)
 		else{//power off 
 			 beep_short_beep();
 			 gpro_t.g_dry_flag = false;
+		     PTC_OFF();
 			 gpro_t.ptc_manual_off_lock_flag = true;
 			 SendWifiData_Answer_Cmd(0x02,0x0); //close ptc 
 			 tx_thread_sleep(2);
@@ -949,12 +950,13 @@ static void on_cmd_wifi(const uint8_t *pddata)
 
   if(pddata[3] == 0x01){  // link wifi 
 	   
-		  beep_short_beep();
+		 beep_short_beep();
 		 gpro_t.link_wifi_step =0;
 		 gpro_t.wifi_connected_success_flag= false ;
 		
 		 gpro_t.g_timer_wifi_counter =0;
 		 gpro_t.is_doing_connet_wifi_flag = true;
+		
 		
 		 SendWifiData_Answer_Cmd(0x05,0x01); //WT.EDIT 2024.12.28
 		 tx_thread_sleep(2);
@@ -1140,18 +1142,14 @@ static void on_cmd_ptc_on_off(const uint8_t *pddata)
 	 
 		  gpro_t.g_dry_flag  =0 ;//gctl_t.gDry =0;
 		  PTC_OFF();
-		 
-
-	}
-
-
+   }
 }
 
 //0x23: ptc at once turn on or off by key input
 static void on_cmd_ptc_enable_now(const uint8_t *pddata)
 {
 	if(pddata[3] == 0x01){//phone_cmd_power
-	     beep_short_beep();
+	     //beep_short_beep(); //don't add buzzer sound .
 	     gpro_t.g_dry_flag = 1;
 		 gpro_t.ptc_manual_off_lock_flag =0;
 
@@ -1161,7 +1159,7 @@ static void on_cmd_ptc_enable_now(const uint8_t *pddata)
 		 }
 	}
 	else if(pddata[3]== 0x0 ){
-	  beep_short_beep();
+	  //beep_short_beep();  //don't add buzzer sound .
 
 	  gpro_t.g_dry_flag = 0;
 	  PTC_OFF();
@@ -1291,7 +1289,7 @@ void on_ack_wifi(const uint8_t *pdata)
 	uint8_t state = pdata[4];
 	if (state == 0x01U) 
     {
-        gpro_t.link_wifi_step =0;
+         gpro_t.link_wifi_step =0;
 		 gpro_t.wifi_connected_success_flag= false ;
 		
 		 gpro_t.g_timer_wifi_counter =0;

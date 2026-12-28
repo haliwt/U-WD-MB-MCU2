@@ -27,10 +27,6 @@ void power_on_led_open_handler(void)
 	if(gpro_t.phone_app_timer_power_on_flag==0){
 
 	     
-		// LED_DRY_ON();
-		 //LED_PLASMA_ON();
-		 //LED_MOUSE_ON();
-		 //LED_WIFI_ON();
 		 LED_POWER_ON();
 		 LED_TIME_ON();
 		

@@ -90,11 +90,19 @@ void System_Status_PowerOn(void)
 	gpro_t.is_doing_connet_wifi_flag =0;
 
 	
-	gpro_t.fan_warning_flag = 0;			
+	gpro_t.fan_warning_flag = 0;	
+
+	 #if DEBUG_FLAG
+	      cycle_timer_t.work_duration_min = 3;
+		  cycle_timer_t.rest_duration_min = 3;
+       #else 
+	     cycle_timer_t.work_duration_min = 120;
+		 cycle_timer_t.rest_duration_min = 10;
+	 #endif 
 	#if WD_MB01_S01_S02
 	 gpro_t.is_time_setting_flag = 0;
 	
-	   // 3. çŠ¶æ€æ˜¾ç¤ºåˆ‡æ¢
+	 
 	  gpro_t.is_time_setting_flag = 0;
 
 

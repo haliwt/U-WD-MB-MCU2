@@ -82,7 +82,7 @@ TimeSharingTask_t g_tasks[] = {
     {0, 24000,     handler_wifi_update_temp_humidity},//10ms * 240 = 240s=4 åˆ†é’Ÿ
     {0, 980,       handler_read_dht11},
     {0, 220,       handler_fan_speed_state}, 
-    {0, 14,        handler_link_wifi},               //14*1ms =140ms
+    {0, 10,        handler_link_wifi},               //14*1ms =140ms
     {0, 30000U,    handler_repeat_link_net},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
     {0, 270,       handler_wifi_report},
     {0, 300,       handler_read_dht11_to_outside_diplay},
@@ -364,11 +364,13 @@ static void handler_wifi_notice(void)
 **/
 
 uint8_t fan_error;
+uint16_t fan_current;
+
 static void handler_fan_adc(void)
 {
 
    static uint8_t fan_counter ,counter_sound;
-   uint16_t fan_current;
+   //uint16_t fan_current;
 
      if(gpro_t.fan_warning_flag == true ){
           counter_sound ++;
@@ -402,7 +404,7 @@ static void handler_fan_adc(void)
 				  gpro_t.fan_warning_flag = true;
 				 
 					    PTC_OFF();//RELAY_OFF(); 
-						//SMG_Display_Err(02);
+			
 						
 						SendData_Set_Command(0x09,0x01);
 						tx_thread_sleep(2);
@@ -422,7 +424,7 @@ static void handler_fan_adc(void)
 
 			}
 
-		 	}
+	   }
     
 	   
 }
@@ -528,14 +530,14 @@ static void handler_link_wifi(void)
     if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.is_doing_connet_wifi_flag== false) return ;
 
 	
-    if(gpro_t.is_doing_connet_wifi_flag)
+    if(gpro_t.is_doing_connet_wifi_flag == true)
 	{
 
 		if(gpro_t.g_timer_wifi_counter>=130)
 		{
-		gpro_t.g_timer_wifi_counter = 0;
+			gpro_t.g_timer_wifi_counter = 0;
 
-		gpro_t.is_doing_connet_wifi_flag = false;
+			gpro_t.is_doing_connet_wifi_flag = false;
 
 		}
 		else{ //conneting to wifi net 
@@ -606,6 +608,7 @@ static void power_off_handler(void)
 		    fan_one_f =1;
 		    gpro_t.wifi_run_step = 0;
 			gpro_t.wifi_off_step =0;
+			gpro_t.gTimer_key_temp_timing=0;
 		
 			power_off_mainboard_fun();
 	      
@@ -767,7 +770,7 @@ void power_on_off_handler(void)
 
    if(gpro_t.wifi_linking_tencent_flag==1 &&  gpro_t.wifi_read_net_data_flag== true){
 	   gpro_t.wifi_read_net_data_flag= false;
-
+       
 	   Wifi_Rx_InputInfo_Handler();
 	}
 

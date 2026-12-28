@@ -25,10 +25,7 @@ void delay_ms_dht11(uint16_t ms)
 
 void DHT11_Init(void)
 {
-    /* GPIO ?????????? */
-   // RCC_AHB2PeriphClockCmd(DHT11_GPIO_CLK, ENABLE);
-	//LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_GPIOB);
-    //DHT11_GPIO_Output();
+  
     DHT11_WritePin(1);
 
     /* ??? TIM14 ? 1MHz ?? */

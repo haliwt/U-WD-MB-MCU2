@@ -469,16 +469,17 @@ void UART2_DMA_Disp_Send(const uint8_t *pData, uint16_t Size)
   
   /* 1. 等待上一次 DMA 发送完成（如果通道还开启着，说明还没发完） */
  // while(LL_DMA_IsActiveFlag_TC2(DMA)!= SET);  //wait transmit finish     
-  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_4) > 0){
+  while(LL_DMA_IsEnabledChannel(DMA, LL_DMA_CHANNEL_4) && LL_DMA_GetDataLength(DMA,LL_DMA_CHANNEL_4) > 0);
+//  {
 
 
-         if (--timeout == 0)
-		 {
-			 break; /* 超时保护，防止极端异常下卡死触发看门狗复位 */
-		 }
+//         if (--timeout == 0)
+//		 {
+//			 break; /* 超时保护，防止极端异常下卡死触发看门狗复位 */
+//		 }
 
 
-  }
+//  }
 
 
   LL_DMA_DisableChannel(DMA,LL_DMA_CHANNEL_4);

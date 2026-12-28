@@ -256,7 +256,7 @@ void tx_application_define(void *first_unused_memory)
     power_on_off_handler();
 
     LL_IWDG_ReloadCounter(IWDG);
-     ultra_sound_on();
+    
     
 
     flag_counter++;
@@ -265,7 +265,7 @@ void tx_application_define(void *first_unused_memory)
 #if DEBUG_ENABLE_FLAG
 	 debug_stack_ui_check();
 #endif 
-	tx_thread_sleep(10);//10ms * 2 = 20ms  
+	tx_thread_sleep(1);//10ms * 2 = 20ms  
 	
     } 
 }

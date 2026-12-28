@@ -198,7 +198,7 @@ void UART1_IRQHandler(void)
   */
 void UART2_IRQHandler(void)
 {
-  extern void UART2_Int_Call(void);
+  //extern void UART2_Int_Call(void);
   UART2_Int_Call();
   /* USER CODE BEGIN UART2_IRQHandler */
   
