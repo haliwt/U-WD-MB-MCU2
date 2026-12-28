@@ -115,6 +115,7 @@ typedef struct _main_ref{
  bool  connect_wifi_state;
  bool  rx_tencent_data_success;
  bool  wifi_check_net_f;
+ bool  wifi_connected_tencent_flag;
  /*wifi ref end*/
 
 

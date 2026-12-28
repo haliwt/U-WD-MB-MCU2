@@ -634,10 +634,11 @@ void link_wifi_net_handler(void)
     switch(gpro_t.link_wifi_step){
 
 			case 0:
+			  gpro_t.wifi_connected_success_flag=0;
 
               send_usart2_data((const uint8_t *)"AT+RST\r\n", strlen("AT+RST\r\n"));
-               tx_thread_sleep(300);//10ms * 100 = 1000s 
-               wait_timeout = tx_time_get() + 300;
+              // tx_thread_sleep(300);//10ms * 100 = 1000s 
+               wait_timeout = tx_time_get() + 500;
   	
 			  	gpro_t.link_wifi_step  = 1;
 			  
@@ -676,7 +677,7 @@ void link_wifi_net_handler(void)
               
 			     tx_thread_sleep(20);//10ms * 100 
 
-				 wait_timeout = tx_time_get() + 900;
+				 wait_timeout = tx_time_get() + 1000;
 				
 
 				 gpro_t.link_wifi_step  = 4;
@@ -691,10 +692,11 @@ void link_wifi_net_handler(void)
 
             case 4:
 		
-               
-
+                    memset(wifi_t.rx_data_array, 0,
+                     (size_t)gpro_t.wifi_rx_numbers * sizeof(wifi_t.rx_data_array[0]));
+				   wait_timeout = tx_time_get() + 300;
                   gpro_t.wifi_linking_tencent_flag =1; 
-				   wait_timeout = tx_time_get() + 200;
+                 
 
 					gpro_t.link_wifi_step  = 5;
           
@@ -704,12 +706,11 @@ void link_wifi_net_handler(void)
             break;
 
             case 5:
-             
-            //  uid =Get_Unique_ID_32bit();
+            
 	          message_len =  sprintf((char *)message, "AT+TCSAP=\"UYIJIA01-%d\"\r\n",uid);
               send_usart2_data((const uint8_t *)message,message_len);
 	            tx_thread_sleep(20);//10ms * 100 
-	            wait_timeout = tx_time_get() + 1000;
+	            wait_timeout = tx_time_get() + 1200;
 				gpro_t.link_wifi_step  = 20;
 	
                
@@ -732,13 +733,13 @@ void link_wifi_net_handler(void)
             case 6: 
                 
 
-            if(gpro_t.wifi_connected_success_flag==1){
+            if(gpro_t.wifi_connected_tencent_flag==1){
 
-              gpro_t.wifi_connected_success_flag=0;
+              gpro_t.wifi_connected_tencent_flag=0;
 
              send_usart2_data((const uint8_t *)"AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"));
 	
-			  tx_thread_sleep(20);//10ms * 100 
+			  tx_thread_sleep(300);//10ms * 100 
 			  wait_timeout = tx_time_get() + 800;
 
 
@@ -753,43 +754,52 @@ void link_wifi_net_handler(void)
             case 7:
 	
 
-         
-
-               if(gpro_t.wifi_connected_success_flag==1){
+            if(gpro_t.wifi_connected_success_flag==1){
 			
-	           
-               
+	            MqttData_Publish_SetOpen(0x01);
+			   tx_thread_sleep(50);
+			
+             }
+			
+            
+			  gpro_t.link_wifi_step= 8;
+		break;
 
-			   MqttData_Publish_SetOpen(0x01);
+		case 8:
+
+		      if(gpro_t.wifi_connected_success_flag==0){
 			   
+			   gpro_t.link_wifi_step = 11;
+			   gpro_t.link_wifi_step = 0xfe;
+			   
+				 SendData_Set_Command(0x1F,0);//SendWifiData_To_Data(0x1F,0x00) ;	  //Link wifi net is fail .WT.EDTI .2024.08.31
+				 tx_thread_sleep(2);
+
+
+			   }
+			   else{
                
 			   	SendData_Set_Command(0x1F,0x01);//SendWifiData_To_Data(0x1F,0x01); //link wifi order 1 --link wifi net is success.
-                wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);
+				tx_thread_sleep(3);
+
+				wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);
                	
-			    gpro_t.link_wifi_step= 8;
+			    gpro_t.link_wifi_step= 9;
 			   
                
 				
 		        }
-		         else{
-                
-                
-                  gpro_t.link_wifi_step = 11;
-				  gpro_t.link_wifi_step = 0xfe;
-                
-				  	SendData_Set_Command(0x1F,0);//SendWifiData_To_Data(0x1F,0x00) ;	 //Link wifi net is fail .WT.EDTI .2024.08.31
-                    tx_thread_sleep(2);
-				  
-                 }
+		       
                 
              
 
             break;
 
-            case 8:
+            case 9:
 
            
             Subscriber_Data_FromCloud_Handler();//MqttData_Publish_SetOpen(0x01);
+             tx_thread_sleep(30);
 	        gpro_t.wifi_run_step=0; //WT.EDIT 2026-05-15
 	        gpro_t.link_wifi_step = 0xfe;
 	       

@@ -1,8 +1,6 @@
 #include "bsp.h"
 
-uint8_t TCMQTTRCVPUB[40];
-
-uint8_t rx_app_timer_power_on_flag;
+process_t wifi_t;
 
 
 
@@ -32,23 +30,7 @@ typedef enum
 
 
 
-typedef struct PROCESS_T{
 
-   uint8_t  rx_data_array[256];//150
-   uint8_t  rx_inputBuf[1];
- 
-   uint8_t  rx_check_wifi[100];
-   uint8_t  once_rx_data_done;
-   uint8_t  rx_data_state;
-  // uint16_t rx_counter;
-   uint16_t rx_recoder_counter;
-   uint8_t  received_data_from_tencent_cloud ;
- //  uint8_t  rx_data_success;
-   uint8_t  wifi_rx_signal_f;
-   
- }process_t;
-
-process_t wifi_t;
 
 
 
@@ -748,7 +730,7 @@ void Wifi_Rx_InputInfo_Handler(void)
 {
     
   if(strstr((const char*)wifi_t.rx_data_array,"+TCSAP:WIFI_CONNECT_SUCCESS")){
-    gpro_t.wifi_connected_success_flag=1;
+     gpro_t.wifi_connected_tencent_flag=1;
   }
 
   if(strstr((const char*)wifi_t.rx_data_array,"+TCMQTTCONN:OK")){
