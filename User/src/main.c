@@ -118,7 +118,7 @@ int main(void)
   TIM14_Configuration();
  
 
-  IWDG_Configuration();
+ // IWDG_Configuration();
   DMA_Configuration();
   UART1_TX_RX_DMA_Init();
 

@@ -84,7 +84,7 @@
    to tx_port.h for descriptions on each of these options.  */
 
 
-#define TX_MAX_PRIORITIES                       8//32
+#define TX_MAX_PRIORITIES                         32
 //#define TX_MINIMUM_STACK                        ????
 //#define TX_THREAD_USER_EXTENSION                ????
 //#define TX_TIMER_THREAD_STACK_SIZE              ????
@@ -113,9 +113,10 @@
    Define this to save space in the thread control block.
 */
 
-/*
+/* 2. 取消注释：去掉线程控制块（TCB）里无用的 FileX 文件系统指针，每个线程省 4 字节 */
+
 #define TX_NO_FILEX_POINTER
-*/
+
 
 /* Determine if timer expirations (application timers, timeouts, and tx_thread_sleep calls
    should be processed within the a system timer thread or directly in the timer ISR.
@@ -123,9 +124,10 @@
    processing is done directly from the timer ISR, thereby eliminating the timer thread control
    block, stack, and context switching to activate it.  */
 
-/*
+/* 1. 取消注释：让 tx_thread_sleep 直接在 SysTick 中断中处理，彻底省掉 1024 字节系统定时器线程栈和 TCB！ */
+
 #define TX_TIMER_PROCESS_IN_ISR
-*/
+
 
 /* Determine if in-line timer reactivation should be used within the timer expiration processing.
    By default, this is disabled and a function call is used. When the following is defined,
@@ -195,9 +197,10 @@
    enabled. If the application does not use notify callbacks, they may be disabled to reduce
    code size and improve performance.  */
 
-/*
+/* 3. 取消注释：禁用未使用的事件通知回调，减小代码与结构体体积 */
+
 #define TX_DISABLE_NOTIFY_CALLBACKS
-*/
+
 
 
 /* Determine if the tx_thread_resume and tx_thread_suspend services should have their internal

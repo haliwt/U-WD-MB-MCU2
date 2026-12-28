@@ -98,8 +98,7 @@ void wifi_auto_detected_link_state(void)
 ************************************************************************/
 static void auto_connect_wifi_handler(void)
 {
-  static uint8_t  time_autolink_counter;
-  static uint32_t wait_timeout = 0 ;
+   static uint32_t wait_timeout = 0;
 
   if(tx_time_get()< wait_timeout){
 	  return ;
@@ -114,49 +113,33 @@ static void auto_connect_wifi_handler(void)
 	    gpro_t.wifi_connected_success_flag=0;
 		
 	   send_usart2_data((const uint8_t *)"AT+RST\r\n", strlen("AT+RST\r\n"));
-	   //HAL_Delay(1000);
-	   
-	   
-	    wait_timeout = tx_time_get()+ 200;//tx_thread_sleep(200);//10ms *100 =1s.
+        wait_timeout = tx_time_get()+ 300;//tx_thread_sleep(200);//10ms *100 =1s.
      
-	    time_autolink_counter=0; 
+
 		gpro_t.dc_connect_net_step =1;
 
 	break;
 
 	case 1:
-	 if(time_autolink_counter > 4 ){
-	   time_autolink_counter=0; 
-	    gpro_t.dc_connect_net_step=2;
-	   
-	  }
-	
+	       // 3 秒后直接进入连接腾讯云步骤
+            gpro_t.wifi_linking_tencent_flag = 1;
+         
+            gpro_t.dc_connect_net_step = 2;
+	        
 	break;
 
 	case 2:
-
-     if(time_autolink_counter >4){
-	   
-        time_autolink_counter=0;
-		 gpro_t.wifi_linking_tencent_flag = 1;//net_t.linking_tencent_cloud_doing  = 1;
-	     gpro_t.wifi_rx_numbers = 0; 
-
-		 gpro_t.dc_connect_net_step = 3;
-     }
-      
-	break;
-
-	case 3:
+    case 3:
   
       
       
 	 // HAL_UART_Transmit(&huart2, "AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"), 0xffff);//??
 	       send_usart2_data((const uint8_t *)"AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"));
 		
-	        wait_timeout = tx_time_get()+ 200;//tx_thread_sleep(200);//10*100ms = 
+	        wait_timeout = tx_time_get()+ 300;//tx_thread_sleep(200);//10*100ms = 
 		   	gpro_t.dc_connect_net_step=4;
 	        gpro_t.wifi_off_step = 0;
-	        time_autolink_counter=0;
+	        
 	    
 
 	  
@@ -164,39 +147,19 @@ static void auto_connect_wifi_handler(void)
 
 	 case 4:
    
-	   if(gpro_t.wifi_connected_success_flag==1 && time_autolink_counter > 2){
+	   if(gpro_t.wifi_connected_success_flag==1 ){
 				//wifi_t.linking_tencent_cloud_doing =0;
 
-				time_autolink_counter=0;
+				
 				gpro_t.wifi_linking_tencent_flag =0;
 	            gpro_t.dc_connect_net_step =5;
 	        
 					SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
 	                //delay_ms(100);
 	                wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);//10*100ms = 
-	            
-	            #if DEBUG_ENABLE 
-
-				  printf("wifi_connected success is normal  !!!\r\n");
-
-				#endif 
+	          
 		}
-	    else if(gpro_t.wifi_connected_success_flag==0 && time_autolink_counter > 2){
-			time_autolink_counter=0;
-			gpro_t.wifi_linking_tencent_flag =0;
-	       gpro_t.dc_connect_net_step=5;
-	   
-		   	SendWifiData_To_Cmd(0x1F,0x00);
-		    wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);//delay_ms(100);
-	       	
-		    
-		     #if DEBUG_ENABLE 
-
-				 printf("wifi_connected fail is normal !!!\r\n");
-
-			#endif 
-	    }
-
+	    
 
 	break;
 
