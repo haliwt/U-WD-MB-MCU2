@@ -3,6 +3,22 @@
 #include "main.h"
 
 
+// 定义时间结构体
+typedef struct {
+    
+    
+    uint8_t month;
+	uint8_t hour;
+	uint16_t year;
+    uint16_t day;
+    uint16_t minute;
+    uint16_t second;
+} DateTime_t;
+
+extern DateTime_t time_t;
+
+
+
 typedef struct PROCESS_T{
 
    uint8_t  rx_data_array[256];//150
@@ -43,6 +59,7 @@ void Parse_Tencent_Data(void) ;
 void wifi_check_ifnot_link_net_handler(void);
 
 
+int8_t parse_wifi_time(void);
 
 #endif 
 

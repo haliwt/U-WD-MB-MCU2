@@ -23,7 +23,7 @@
 
 #define STACK_SIZE_KEY  256//512//256//512//1792//3072//2048//1024//896//768
 #define STACK_SIZE_DECODER  512//512//512//256
-#define STACK_SIZE_UI     2048//1536//1024//256
+#define STACK_SIZE_UI     1536//1536//1024//256
 #define STACK_SIZE_EVENT  512
 //#define  TX_TIMER_THREAD_STACK_SIZE   128
 
@@ -38,8 +38,18 @@ static TX_THREAD s_ui_thread; //thread_ui
     //TX_SEMAPHORE wifi_semaphore;
 #endif 
 
+
+
+#if 1
+/* 定义信号量 */
+TX_SEMAPHORE decoder_semaphore;
+
+
+#else
+
 TX_QUEUE g_usart1_rx_queue;
 static ULONG g_usart1_queue_mem[QUEUE_DEPTH * TX_4_ULONG];
+#endif 
 
 	
 	
@@ -58,6 +68,7 @@ __attribute__((aligned(8))) static UCHAR s_decoder_stack[STACK_SIZE_DECODER];
 
 
 
+UartRxFrame_t rx_frame;
 
 static void decoder_thread_entry(ULONG thread_input);
 static void ui_thread_entry(ULONG thread_input);
@@ -116,13 +127,16 @@ void tx_application_define(void *first_unused_memory)
 
 
     /* 创建信号量 */
-       //tx_semaphore_create(&wifi_semaphore, "WifiSemaphore", 0);
+    #if 1
+    tx_semaphore_create(&decoder_semaphore, "DecoderSemaphore", 0);
+	#else
 
 	tx_queue_create(&g_usart1_rx_queue, 		 	// 队列控制块指针
 					 "USART1 RX Queue",		   		// 队列名称（调试可见）
 					 TX_4_ULONG,				   	// 单条消息大小：4 个 ULONG（16 字节）
 					 (VOID *)g_usart1_queue_mem, 	// 队列存储区首地址（ULONG 数组天然 4 字节对齐）
 					 sizeof(g_usart1_queue_mem)); 	// 队列存储区总字节数（128 字节）
+	#endif 
 
    #if WD_MB01_S01_S02
 	 tx_event_flags_create(&key_event, "key_event");
@@ -164,8 +178,8 @@ void tx_application_define(void *first_unused_memory)
                        0,                               /* 传递给任务的参数 */
                        s_decoder_stack,                 /* 堆栈基地址 */
                        STACK_SIZE_DECODER,              /* 堆栈空间大小 */  
-                       0,                               /* 任务优先级*/
-                       0,                               /* 任务抢占阀值 */
+                       2,                               /* 任务优先级*/
+                       2,                               /* 任务抢占阀值 */
                        TX_NO_TIME_SLICE,                /* 不开启时间片 */
                        TX_AUTO_START);                  /* 创建后立即启动 */
 
@@ -195,7 +209,7 @@ void tx_application_define(void *first_unused_memory)
  * @param   None
  * @retval  None
  */
- UartRxFrame_t frame;
+
  static void decoder_thread_entry(ULONG thread_input)
 {
 
@@ -207,11 +221,23 @@ void tx_application_define(void *first_unused_memory)
   
 	while(1)
     {
-     #if 0
+     #if 1
        // 阻塞等待 ISR 投递
-      if(tx_semaphore_get(&wifi_semaphore, TX_WAIT_FOREVER) == TX_SUCCESS)
+      if(tx_semaphore_get(&decoder_semaphore, TX_WAIT_FOREVER) == TX_SUCCESS)
       {
-          decoder_handler() ;
+         /* 保持与你原代码完全一致的校验范围（前 len 个字节异或，第 len 个字节为 BCC） */
+			calc_bcc = bcc_check(rx_frame.data, rx_frame.len);
+			recv_bcc = rx_frame.data[rx_frame.len];
+
+			if (calc_bcc == recv_bcc)
+			{
+				if (rx_frame.is_copy_cmd == 0) {
+					parse_cmd_or_data(rx_frame.data);
+				} 
+				else {
+					parse_copy_cmd_or_data_handler(rx_frame.data);
+				}
+			}
 		    
        }
 	  #else 
@@ -266,7 +292,7 @@ void tx_application_define(void *first_unused_memory)
 #if DEBUG_ENABLE_FLAG
 	 debug_stack_ui_check();
 #endif 
-	tx_thread_sleep(1);//10ms * 2 = 20ms  
+	tx_thread_sleep(10);//10ms * 2 = 20ms  
 	
     } 
 }
@@ -449,14 +475,28 @@ void tx_application_define(void *first_unused_memory)
 	*Return Ref:NO
 	*
 *******************************************************************************/
-void wifi_semaphore_xtask(void)
+#if 1
+void decoder_semaphore_xtask(void)
 {
 
-   //tx_semaphore_put(&wifi_semaphore);
+   tx_semaphore_put(&decoder_semaphore);
     // 投递到队列
    // tx_queue_send(&uart1_rx_queue, &data, TX_NO_WAIT);
 
 }
+#else
+void decoder_quenu_xtask(void)
+{
+	
+	// 投递到队列
+    tx_queue_send(&uart1_rx_queue, &data, TX_NO_WAIT);
+
+
+}
+
+
+
+#endif 
 
 #if DEBUG_ENABLE_FLAG
 static void debug_stack_ui_check(void)

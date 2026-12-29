@@ -38,7 +38,7 @@ static void Get_Beijing_Time(void)
 */
 void get_beijing_thime_handler(void)
 {
-   #if 0
+ 
    if(gpro_t.get_rx_beijing_time_enable !=1 || gpro_t.get_rx_beijing_time_enable !=2){
         //disable publish data to tencent cloud.
         Get_BeiJing_Time_Cmd();
@@ -50,7 +50,14 @@ void get_beijing_thime_handler(void)
 		tx_thread_sleep(10);//tx_thread_sleep(100);//HAL_Delay(20); //WT.EDIT .2024.08.10
              
    	} 
-   #endif 
+    else if(gpro_t.get_rx_beijing_time_enable ==2){
+
+
+	       parse_wifi_time();
+
+
+	}
+ 
 
 }
 /**

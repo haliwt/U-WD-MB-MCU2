@@ -19,10 +19,10 @@ typedef struct {
 } UartRxFrame_t;
 
 /* 声明外部队列句柄（实际定义在 bsp_threadx.c 中） */
-extern TX_QUEUE g_usart1_rx_queue;
 
+extern UartRxFrame_t rx_frame;
 
-void wifi_semaphore_xtask(void);
+void decoder_semaphore_xtask(void);
 
 //void open_beep_sound(void);
 

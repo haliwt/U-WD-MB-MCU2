@@ -34,7 +34,7 @@ power_state gon_t;
 #define TICKS_PER_SEC       100
 #define MS_TO_TICKS(ms)     ((ms) / (1000 / TICKS_PER_SEC))
 
-#define TASK_NUM (sizeof(g_tasks) / sizeof(TimeSharingTask_t))
+
 
 /* 1 tick = 10msï¼Œå³ 1s = 100 ticksï¼Œçº¯ä¹˜æ³•/å¸¸é‡ï¼Œæ— é™¤æ³• */
 #define SEC_TO_TICKS(s)     ((uint32_t)(s) * 100U)
@@ -83,15 +83,18 @@ TimeSharingTask_t g_tasks[] = {
     {0, 980,       handler_read_dht11},
     {0, 220,       handler_fan_speed_state}, 
     {0, 10,        handler_link_wifi},               //14*1ms =140ms
-    {0, 30000U,    handler_repeat_link_net},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
+    {0, 30000,     handler_repeat_link_net},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
     {0, 270,       handler_wifi_report},
-    {0, 300,       handler_read_dht11_to_outside_diplay},
-    {0, 1800,      handler_wifi_get_beijing_time},   /* 18000 ticks = 180.0s = 3åˆ†é’Ÿ */
+    {0, 400,       handler_read_dht11_to_outside_diplay},
+    {0, 520,       handler_wifi_get_beijing_time},   /* 510 ticks = 180.0s = 3åˆ†é’Ÿ */
     {0, 6300,      handler_report_wifi_tecent},  /*63s = 63 * 100ms =  6300   */
     {0, 12400,     handler_wifi_notice}         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
     
 	
 };
+
+#define TASK_NUM (sizeof(g_tasks) / sizeof(TimeSharingTask_t))
+
 
 static void power_on_cycle_handler(void);
 static void module_wifi_report_handler(void);
@@ -202,15 +205,14 @@ void power_on_handler(void)
 static void power_on_cycle_handler(void)
 {
 
-      
-    uint32_t current_tick = tx_time_get();
-	
-       
+    #if 1 
+	uint32_t current_tick = tx_time_get();
     for (uint8_t i = 0; i < TASK_NUM; i++) 
     {
         if ((current_tick - g_tasks[i].last_tick) >= g_tasks[i].period) 
         {
-          
+             // 【工业级进化：防轰炸饱和截断】
+            // 如果卡顿/被高优先级抢占的时间超过了 2 个周期，直接对齐当前时间，放弃追赶
             if ((current_tick - g_tasks[i].last_tick) > (g_tasks[i].period * 2)) 
             {
                 g_tasks[i].last_tick = current_tick;
@@ -227,6 +229,35 @@ static void power_on_cycle_handler(void)
             }
         }
     }
+	#else
+	uint32_t current_tick = tx_time_get();
+
+    for (uint8_t i = 0; i < TASK_NUM; i++) 
+    {
+        if ((current_tick - g_tasks[i].last_tick) >= g_tasks[i].period) 
+        {
+            if ((current_tick - g_tasks[i].last_tick) > (g_tasks[i].period * 2)) 
+            {
+                g_tasks[i].last_tick = current_tick;
+            }
+            else 
+            {
+                g_tasks[i].last_tick += g_tasks[i].period;
+            }
+
+            if (g_tasks[i].task_handler != NULL)
+            {
+                g_tasks[i].task_handler(); 
+            }
+            
+            break; // 关键：每次调用只处理 1 个到期任务，立即让出执行流，防止多任务叠加阻塞 UI
+        }
+    }
+
+
+
+
+	#endif 
 	  
 
 }
@@ -560,9 +591,25 @@ static void handler_link_wifi(void)
 **/
 static void handler_wifi_get_beijing_time(void)
 {
-  if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.wifi_connected_success_flag == false ) return ;
+   static uint8_t time_counter;
 
-   get_beijing_thime_handler();
+  if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.wifi_connected_success_flag == false ) return ;
+   if(gpro_t.beijing_time_flag == false){ //5.2s
+      get_beijing_thime_handler();
+
+   	}
+    else{
+         
+	    time_counter ++;
+		if(time_counter > 12){
+		  time_counter=0;
+
+		  get_beijing_thime_handler();
+
+		}
+
+
+	}
         	
 }
 

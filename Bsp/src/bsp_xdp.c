@@ -186,7 +186,7 @@ void usart1_isr_callback_handler(uint8_t data)
 
 }
 #else 
-UartRxFrame_t rx_frame;
+//UartRxFrame_t rx_frame;
 
 void usart1_isr_callback_handler(uint8_t data)
 {
@@ -225,7 +225,7 @@ void usart1_isr_callback_handler(uint8_t data)
                 rx_frame.data[rx_frame.len] = data; // 存入 BCC
                 rx_frame.is_copy_cmd = 0;
                 /* 中断中必须使用 TX_NO_WAIT，队列满则丢弃当前帧，绝不阻塞 */
-                tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
+                decoder_semaphore_xtask();//tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
             }
             rx_state = 0;
             break;
@@ -248,7 +248,7 @@ void usart1_isr_callback_handler(uint8_t data)
             if (rx_frame.len < FRAME_MAX_LEN) {
                 rx_frame.data[rx_frame.len] = data; // 存入 BCC
                 rx_frame.is_copy_cmd = 1;
-                tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
+               decoder_semaphore_xtask();// tx_queue_send(&g_usart1_rx_queue, &rx_frame, TX_NO_WAIT);
             }
             rx_state = 0;
             break;
