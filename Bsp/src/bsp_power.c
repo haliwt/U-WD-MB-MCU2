@@ -78,7 +78,7 @@ TimeSharingTask_t g_tasks[] = {
  
     {0, 300,       handler_wifi_update_data},      //3s = 3 *100ms = 
     {0, 2800,      handler_works_hours},            //28s= 28 * 100ms = 
-    {0, 570,       handler_fan_adc},
+    {0, 770,       handler_fan_adc},
     {0, 24000,     handler_wifi_update_temp_humidity},//10ms * 240 = 240s=4 åˆ†é’Ÿ
     {0, 980,       handler_read_dht11},
     {0, 220,       handler_fan_speed_state}, 
@@ -394,43 +394,40 @@ static void handler_wifi_notice(void)
 *
 **/
 
-uint8_t fan_error;
+uint8_t fan_error,fan_counter;
 uint16_t fan_current;
 
 static void handler_fan_adc(void)
 {
 
-   static uint8_t fan_counter ,counter_sound;
+   static uint8_t counter_sound;
    //uint16_t fan_current;
+
+   if(cycle_timer_t.wr_new_rest_ten_minutes_flag ==true || gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.ptc_high_temperature_f == true) return ;
+
 
      if(gpro_t.fan_warning_flag == true ){
           counter_sound ++;
 		  if(counter_sound > 5){
 		  	counter_sound =0;
-             //beep_high_temperature_sound();
+            beep_fan_default_sound();
 		  }
+
+		 return ;
 	 }
    
-	  if( gpro_t.ptc_high_temperature_f == 0 && gpro_t.fan_warning_flag ==0 && cycle_timer_t.wr_rest_ten_minutes_flag==0){
-            fan_counter =1;
-		  fan_current=  ADC_Read_IN2_Voltage_mV();
-		    //AD_Filter();
-	  }
+	  fan_counter++;
+   
+	   fan_current=  ADC_Read_IN2_Voltage_mV();
+		    
+	
 
-	   if(fan_counter==1){
-		   	  fan_counter ++; 
-			  #if 0
-				  printf("fan_current  = %d \n\r",fan_current );
-				  printf("gpro_t.dht11_temperature = %d \n\r",read_ntc_temperature_value);
-			  #endif 
-           if(fan_current < FAN_THRESHOLD_ADC   && gpro_t.fan_warning_flag == 0 && cycle_timer_t.wr_rest_ten_minutes_flag== false){
+	  
+           if(fan_current < FAN_THRESHOLD_ADC  && gpro_t.fan_warning_flag == false){
 		  	    
                  fan_error ++ ;
-				 #if 0
-				 
-				  printf("fan_error= %d \n\r",fan_error);
-			    #endif 
-			     if(fan_error > 10){
+	
+			     if(fan_error > 15){
 				 	  fan_error = 0;
 				  gpro_t.fan_warning_flag = true;
 				 
@@ -443,22 +440,21 @@ static void handler_fan_adc(void)
                             Publish_Data_fan_Warning(0x01);//fan warning
 						}
 						
-						beep_high_temperature_sound();
+						beep_fan_default_sound();//beep_high_temperature_sound();
 						
 	            }
 				 
 			}
-		    else if(fan_current  >= FAN_THRESHOLD_ADC    && gpro_t.fan_warning_flag == false && cycle_timer_t.wr_rest_ten_minutes_flag==0){
+		    else if(fan_current  >= FAN_THRESHOLD_ADC  && gpro_t.fan_warning_flag == false){
 
 			   fan_error  =0;
 
 
 			}
-
-	   }
+}
     
 	   
-}
+
 
 
   /**
@@ -591,27 +587,14 @@ static void handler_link_wifi(void)
 **/
 static void handler_wifi_get_beijing_time(void)
 {
-   static uint8_t time_counter;
+   
 
   if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.wifi_connected_success_flag == false ) return ;
-   if(gpro_t.beijing_time_flag == false){ //5.2s
+  //if(gpro_t.wifi_connected_success_flag == false) return ;
       get_beijing_thime_handler();
 
-   	}
-    else{
-         
-	    time_counter ++;
-		if(time_counter > 12){
-		  time_counter=0;
-
-		  get_beijing_thime_handler();
-
-		}
-
-
-	}
-        	
-}
+   	
+ }
 
 /**
 	*
@@ -782,6 +765,7 @@ static void power_off_handler(void)
 				 counter_r =0;
 
                 get_beijing_thime_handler();
+			
 
 			}
 		

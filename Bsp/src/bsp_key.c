@@ -277,11 +277,9 @@ void key_mode_short_handler(void)
 void key_mode_long_handler(void)
 {
 	beep_short_beep();
-    if (gpro_t.g_power_flag && !gpro_t.fan_warning_flag) {
+    if (gpro_t.g_power_flag == true && gpro_t.fan_warning_flag==false){
         gpro_t.is_time_setting_flag = true;
        
-      
-      
     }
 
 }

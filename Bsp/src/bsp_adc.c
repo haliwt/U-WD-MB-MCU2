@@ -6,7 +6,7 @@
  */
 uint16_t ADC_Read_IN2_Raw(void)
 {
-    uint32_t timeout = 10000;
+    uint32_t timeout = 800000;
 
     /* 1. 清除上一次转换完成标志 (EOC) */
     LL_ADC_ClearFlag_EOC();

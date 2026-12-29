@@ -116,9 +116,9 @@ int main(void)
   TIM3_Configuration();
   TIM6_Configuration();
   TIM14_Configuration();
- 
+  ADC_Configuration();
 
- // IWDG_Configuration();
+  IWDG_Configuration();
   DMA_Configuration();
   UART1_TX_RX_DMA_Init();
 
