@@ -33,6 +33,9 @@ void sendData_to_threeData(uint8_t cmd,uint8_t data1,uint8_t data2,uint8_t data3
 
 void sendData_Real_TimeHum(uint8_t hum,uint8_t temp);
 
+void SendWifiData_To_PanelTime(uint8_t hours,uint8_t minutes,uint8_t seconds);
+
+
 
 #endif 
 

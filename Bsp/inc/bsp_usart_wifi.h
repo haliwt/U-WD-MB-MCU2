@@ -52,11 +52,11 @@ void send_usart2_data(const uint8_t* pdata,uint8_t lenght);
 void wifi_parse_tencennt_hadler(void);
 
 //void Parse_Json_Statement(void);
-void automatic_network_reconnection(void);
+
 
 
 void Parse_Tencent_Data(void) ;
-void wifi_check_ifnot_link_net_handler(void);
+
 
 
 int8_t parse_wifi_time(void);

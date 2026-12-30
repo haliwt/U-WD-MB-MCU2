@@ -55,13 +55,13 @@ static void handler_wifi_update_data(void);
 static void handler_works_hours(void);
 static void handler_fan_adc(void);
 static void handler_wifi_update_temp_humidity(void);
-static void handler_read_dht11(void);
+
 static void handler_fan_speed_state(void);
 
 static void handler_read_dht11_to_outside_diplay(void);
 
 static void handler_link_wifi(void);
-static void handler_repeat_link_net(void);
+static void handler_auto_check_wifi_state(void);
 
 static void handler_wifi_report(void);
 static void handler_wifi_get_beijing_time(void);
@@ -80,10 +80,9 @@ TimeSharingTask_t g_tasks[] = {
     {0, 2800,      handler_works_hours},            //28s= 28 * 100ms = 
     {0, 770,       handler_fan_adc},
     {0, 24000,     handler_wifi_update_temp_humidity},//10ms * 240 = 240s=4 åˆ†é’Ÿ
-    {0, 980,       handler_read_dht11},
     {0, 220,       handler_fan_speed_state}, 
     {0, 10,        handler_link_wifi},               //14*1ms =140ms
-    {0, 30000,     handler_repeat_link_net},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
+    {0, 4200,      handler_auto_check_wifi_state},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
     {0, 270,       handler_wifi_report},
     {0, 400,       handler_read_dht11_to_outside_diplay},
     {0, 520,       handler_wifi_get_beijing_time},   /* 510 ticks = 180.0s = 3åˆ†é’Ÿ */
@@ -322,7 +321,7 @@ static void handler_read_dht11_to_outside_diplay(void)
 	if(gpro_t.external_display_flag ==1){
      flag_id = DHT11_ReadData(&gpro_t.dht11_humidity_value,&gpro_t.dht11_temperature_value);
      sendData_Real_TimeHum(gpro_t.dht11_humidity_value,gpro_t.dht11_temperature_value);
-     tx_thread_sleep(3);
+     tx_thread_sleep(2);
 	}
   
 
@@ -427,7 +426,7 @@ static void handler_fan_adc(void)
 		  	    
                  fan_error ++ ;
 	
-			     if(fan_error > 15){
+			     if(fan_error > 10){
 				 	  fan_error = 0;
 				  gpro_t.fan_warning_flag = true;
 				 
@@ -482,12 +481,7 @@ static void handler_wifi_update_temp_humidity(void)
 *@retval
 *
 **/
-static void handler_read_dht11(void)
-{
-     if( gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag == true) return ;
-	 
-    //display_temperature_humidigy_handler(); //S01 or S02 be used tu this item
-}
+
 
 /**
 	*
@@ -514,35 +508,17 @@ static void handler_fan_speed_state(void)
 	*@retval
 	*
 **/
-static void handler_repeat_link_net(void)
+static void handler_auto_check_wifi_state(void)
 {
 
 	if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 ||gpro_t.is_doing_connet_wifi_flag==true)  return ;
 
-	if(gpro_t.get_rx_beijing_time_enable == 1 || gpro_t.get_rx_beijing_time_enable == 2) return;
+	if(gpro_t.get_rx_beijing_time_enable == 1 || gpro_t.get_rx_beijing_time_enable == 2 || gpro_t.get_rx_beijing_time_enable == true) return;
 		
-	if(gpro_t.is_doing_connet_wifi_flag== false &&	gpro_t.wifi_linking_tencent_flag ==0){
-		
-#if DEBUG_ENABLE_FLAG
-		printf("reconnection wifi ! \n\r");
-#endif 
-	 
-
-       wifi_check_ifnot_link_net_handler();
-
-	  
-      
-       if(gpro_t.wifi_connected_success_flag ==0 && gpro_t.is_doing_connet_wifi_flag ==0){
-		
-          automatic_network_reconnection();
-          gpro_t.dc_connect_net_step=0;
+	 auto_detected_wifi_net_state();
 	
-	 
-        }
 	
 
-	}
-	
 }
 /**
 	*
@@ -590,7 +566,7 @@ static void handler_wifi_get_beijing_time(void)
    
 
   if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.wifi_connected_success_flag == false ) return ;
-  //if(gpro_t.wifi_connected_success_flag == false) return ;
+  if(gpro_t.wifi_check_net_f ==1) return ;
       get_beijing_thime_handler();
 
    	
@@ -806,15 +782,8 @@ void power_on_off_handler(void)
 	}
 
 	wifi_parse_tencennt_hadler();//
-    
-	wifi_auto_detected_link_state();
-
-   	
-
-	
+	dc_power_on_wifi_run();
 }
-
-
 
 /**
 * @brief  : 
@@ -871,10 +840,6 @@ static void module_wifi_report_handler(void)
 //        }
     }
 }
-
-
-
-
 
 
 

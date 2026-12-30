@@ -10,5 +10,8 @@ void buzzer_off(void);
 
 void beep_high_temperature_sound(void);
 
+void beep_fan_default_sound(void);
+
+
 
 #endif 

@@ -22,6 +22,13 @@ void works_run_two_hours_state(void);
 
 void automatic_network_reconnection(void);
 
+void auto_detected_wifi_net_state(void);
+
+void wifi_parse_connect_state(void);
+
+
+void dc_power_on_wifi_run(void);
+
 #endif 
 
 

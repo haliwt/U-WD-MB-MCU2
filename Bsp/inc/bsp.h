@@ -104,17 +104,19 @@ typedef struct _main_ref{
  uint8_t wifi_run_step;
  uint8_t get_rx_beijing_time_enable;
  uint8_t rx_wifi_data_counter;
+ uint8_t  wifi_check_net_f;
+ uint8_t link_wifi_step;
 
  bool wifi_read_net_data_flag;
  bool wifi_linking_tencent_flag;
  bool wifi_connected_success_flag;
- uint8_t link_wifi_step;
+ 
  bool phone_app_timer_power_on_flag;
  bool  is_doing_connet_wifi_flag;
  bool  wifi_led_fast_blink; 
  bool  connect_wifi_state;
  bool  rx_tencent_data_success;
- bool  wifi_check_net_f;
+ 
  bool  wifi_connected_tencent_flag;
  bool   beijing_time_flag;
  /*wifi ref end*/

@@ -2,182 +2,21 @@
 
 
  
- uint8_t link_counter_times;
+
  /**
  *
  *@brief 
  *@param  
  *
  **/
-static void auto_connect_wifi_handler(void);
+
 static void smartphone_timer_power_on_handler(void);
 
 static void Update_Dht11_Totencent_Value(void);
 
 
-/**********************************************************************
-	*
-	*Functin Name: void wifi_auto_detected_link_state(void)
-	*Function :
-	*Input Ref:  NO
-	*Return Ref: NO
-	*
-**********************************************************************/
-void wifi_auto_detected_link_state(void)
-{
-
-    static uint8_t time_link_net_counter;
-	if(gpro_t.wifi_connected_success_flag == false && gpro_t.is_doing_connet_wifi_flag == false){
-		
-       auto_connect_wifi_handler();//InitWifiModule();
-	}
-	else if(gpro_t.wifi_connected_success_flag== true && link_counter_times ==0){
-              
-           link_counter_times ++ ;
-		   link_counter_times =10;
-           gpro_t.wifi_linking_tencent_flag =0;//wifi_t.linking_tencent_cloud_doing = 0;
-           time_link_net_counter =0;
-        
-          if(gpro_t.g_power_flag==1){
-		  	 MqttData_Publish_SetOpen(0);
-			 tx_thread_sleep(20);//wait_timeout = tx_time_get()+30;
-		     MqttData_Publish_Update_Data();//MqttData_Publish_PowerOn_Ref();
-             tx_thread_sleep(20);//wait_timeout = tx_time_get()+20;//tx_thread_sleep(20);// delay_ms(200);//HAL_Delay(200);
-             
-
-          }
-		  else if(gpro_t.g_power_flag==0){
-		  	  MqttData_Publish_SetOpen(0);
-			  tx_thread_sleep(20);//wait_timeout = tx_time_get()+30;
-              MqttData_Publish_PowerOff_Ref(); //
-              tx_thread_sleep(20);//wait_timeout = tx_time_get()+20;
-
-		  }
-          
-          Subscriber_Data_FromCloud_Handler();
-           tx_thread_sleep(20);//wait_timeout = tx_time_get()+20;//tx_thread_sleep(20); //delay_ms(200);//HAL_Delay(200);
-         
-
-            SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
-            tx_thread_sleep(2);//wait_timeout = tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
-          
-		  time_link_net_counter =0;
-   }
-   
-   if(time_link_net_counter > 4 && link_counter_times ==1){
-	  time_link_net_counter =0;
-
-      link_counter_times =5;
-      if(gpro_t.wifi_connected_success_flag==0){
-        
-		  	SendData_Set_Command(0x1F,0);//SendWifiData_To_Data(0x1F,0x0); //WT.EDIT 2025.04.02 0x1F: wifi link net is succes 
-            tx_thread_sleep(10);//wait_timeout = tx_time_get()+10; // tx_thread_sleep(10);//delay_ms(100);
-          	
-
-	  }
-	  else{
-	     
-		  	SendData_Set_Command(0x1F,1);//SendWifiData_To_Data(0x1F,0x0); //WT.EDIT 2025.04.02 0x1F: wifi link net is succes 
-		    tx_thread_sleep(10);//wait_timeout = tx_time_get()+10;//tx_thread_sleep(10);// delay_ms(100);
-	      	
 
 
-	  }
-
-   }
-   
-   
-}
-/**********************************************************************
-	**
-	*Function Name
-	*Function: 
-	*Input Ref: 
-	*Return Ref:NO
-	*
-************************************************************************/
-static void auto_connect_wifi_handler(void)
-{
-   static uint32_t wait_timeout = 0;
-
-  if(tx_time_get()< wait_timeout){
-	  return ;
-  }
-  switch(gpro_t.dc_connect_net_step){
-
-	case 0:
-
-	    
-	    gpro_t.wifi_rx_numbers = 0;
-        gpro_t.wifi_linking_tencent_flag =1;//linking_tencent_cloud_doing = 1;
-	    gpro_t.wifi_connected_success_flag=0;
-		
-	   send_usart2_data((const uint8_t *)"AT+RST\r\n", strlen("AT+RST\r\n"));
-        wait_timeout = tx_time_get()+ 300;//tx_thread_sleep(200);//10ms *100 =1s.
-     
-
-		gpro_t.dc_connect_net_step =1;
-
-	break;
-
-	case 1:
-	       // 3 秒后直接进入连接腾讯云步骤
-            gpro_t.wifi_linking_tencent_flag = 1;
-         
-            gpro_t.dc_connect_net_step = 2;
-	        
-	break;
-
-	case 2:
-    case 3:
-  
-      
-      
-	 // HAL_UART_Transmit(&huart2, "AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"), 0xffff);//??
-	       send_usart2_data((const uint8_t *)"AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"));
-		
-	        wait_timeout = tx_time_get()+ 300;//tx_thread_sleep(200);//10*100ms = 
-		   	gpro_t.dc_connect_net_step=4;
-	        gpro_t.wifi_off_step = 0;
-	        
-	    
-
-	  
-     break;
-
-	 case 4:
-   
-	   if(gpro_t.wifi_connected_success_flag==1 ){
-				//wifi_t.linking_tencent_cloud_doing =0;
-
-				
-				gpro_t.wifi_linking_tencent_flag =0;
-	            gpro_t.dc_connect_net_step =5;
-	        
-					SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
-	                //delay_ms(100);
-	                wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);//10*100ms = 
-	          
-		}
-	    
-
-	break;
-
-	case 5:
-
-         gpro_t.wifi_linking_tencent_flag =0;
-	     gpro_t.dc_connect_net_step =6;
-		 
-
-	break;
-
-
-	default:
-
-	break;
-
-	}
-}
 
 /**********************************************************************
 	**

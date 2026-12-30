@@ -96,7 +96,7 @@ static void Mqtt_Value_update_data(void)
 	if(gpro_t.g_ai_flag==1)gmode =1;
 	sg_info.state = gmode;
 	sg_info.ptc  = gpro_t.g_dry_flag;//esp_t.gDry;
-    //sg_info.ptc = g_dry_open_flag;
+  
 	sg_info.anion = gpro_t.g_plasma_flag;
 	sg_info.sonic = gpro_t.g_mouse_flag;//esp_t.gUlransonic ;
     sg_info.find = gpro_t.fan_speed_level;//esp_t.set_wind_speed_value;

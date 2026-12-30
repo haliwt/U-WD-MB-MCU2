@@ -94,21 +94,28 @@ void usart2_rx_callback_invoke(uint8_t data)
 	
 	 	  wifi_t.rx_inputBuf[0] =data;
 	 	
-		  if(gpro_t.wifi_check_net_f ==1){
-
-		       wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter] =wifi_t.rx_inputBuf[0];
-		     gpro_t.rx_wifi_data_counter++;
-                  
-				if(gpro_t.rx_wifi_data_counter  > 20  && *wifi_t.rx_inputBuf==0x0A && gpro_t.wifi_check_net_f ==1){
-                    
-             
-				    gpro_t.wifi_check_net_f =2;
-				    gpro_t.rx_wifi_data_counter =0;
-
-				}		
-
-				
-          }
+		  
+		  if (gpro_t.wifi_check_net_f == 1)
+		  {
+			  if (gpro_t.rx_wifi_data_counter < (sizeof(wifi_t.rx_check_wifi) - 1))
+			  {
+				  wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter++] = data;
+				  wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter] = '\0';
+		  
+				  // 只要收到换行且长度 > 5（过滤空行 \r\n），交由主循环校验关键字
+				  if (data == 0x0A && gpro_t.rx_wifi_data_counter > 5)
+				  {
+					  gpro_t.wifi_check_net_f = 2;
+					  gpro_t.rx_wifi_data_counter = 0;
+				  }
+			  }
+			  else
+			  {
+				  // 防溢出复位
+				  gpro_t.rx_wifi_data_counter = 0;
+				  gpro_t.wifi_check_net_f = 2;
+			  }
+		  }
 		  else if(gpro_t.get_rx_beijing_time_enable==1){
 
 		        wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter] =wifi_t.rx_inputBuf[0];
@@ -952,75 +959,12 @@ void send_usart2_data(const uint8_t *pdata, uint8_t length)
 
 #endif 
 
-/********************************************************************************
-	*
-	*Functin Name:void automatic_network_reconnection(void)
-	*Functin :
-	*Input Ref: NO
-	*Return Ref:NO
-	*
-********************************************************************************/
-void automatic_network_reconnection(void)
-{
-    static uint32_t wait_timeout = 0; // 新增：用于非阻塞等待的时间戳
 
-    // 如果当前正处于“等待响应”的时间段内，直接跳出，让 UI 任务跑别的 Slot
-    if (tx_time_get() < wait_timeout) {
-        return; 
-    }
-    gpro_t.wifi_check_net_f = 1;
-	gpro_t.rx_wifi_data_counter =0;
-	send_usart2_data((const uint8_t*)"AT+TCMQTTSTATE?\r\n", strlen("AT+TCMQTTSTATE?\r\n"));
-    wait_timeout = tx_time_get() + 20; //10ms*20 = 200ms
-  
-}
-uint8_t mqtt_status;
 
-void wifi_check_ifnot_link_net_handler(void)
-{
-   
-   if(gpro_t.wifi_check_net_f ==2){
-	    gpro_t.wifi_check_net_f++;
-
-	 char *p = strstr((const  char *)wifi_t.rx_check_wifi, "+TCMQTTSTATE:");
-	  if (p != NULL) {
-	
-		// 跳过前缀
-		p += strlen("+TCMQTTSTATE:");
-	
-		// 跳过可能的空格
-		while (*p == ' ' || *p == '\t') p++;
-	
-		// 解析数字
-		if (*p == '0' || *p == '1') {
-			mqtt_status = *p - '0';
-		}
-	}
-	gpro_t.rx_wifi_data_counter=0;
-	memset(wifi_t.rx_check_wifi, 0, 50);
-
-	if(mqtt_status==1){
-		gpro_t.wifi_connected_success_flag =1;
-	}
-	else if(mqtt_status==0){
-		 gpro_t.dc_connect_net_step = 0;
-		 gpro_t.wifi_off_step=0;
-	     gpro_t.wifi_run_step = 0;
-	     gpro_t.wifi_connected_success_flag =0;
-		 gpro_t.phone_app_timer_power_on_flag = 0;
-		
-    }
-//    #if DEBUG_ENABLE
-
-//		printf("mqtt_status = %d\n\r",mqtt_status);
-
-//	#endif 
-
-    }
 
 	
 
-}
+
 
 /**
  * 通用解析函数
@@ -1063,7 +1007,7 @@ int8_t parse_wifi_time(void) //, DateTime_t *dt)
     // 1. 先用 strstr 找到关键标志位，防止前面有其他乱码或前缀
    // char *p = strstr(rx_str, "+CIPSNPTIME:");
    
-
+    
      char *p = strstr((const  char *)wifi_t.rx_check_wifi,  "+CIPSNTPTIME:");
 	
     if (p == NULL) {
