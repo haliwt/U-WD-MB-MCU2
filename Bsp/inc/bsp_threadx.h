@@ -20,11 +20,13 @@ typedef struct {
 
 /* 声明外部队列句柄（实际定义在 bsp_threadx.c 中） */
 
-extern UartRxFrame_t rx_frame;
+//extern 
+//UartRxFrame_t rx_frame;
 
 void decoder_semaphore_xtask(void);
 
-//void open_beep_sound(void);
+UINT decoder_quenu_xtask(const UartRxFrame_t *p_frame);
+
 
 
 

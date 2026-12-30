@@ -40,7 +40,7 @@ static TX_THREAD s_ui_thread; //thread_ui
 
 
 
-#if 1
+#if 0
 /* 定义信号量 */
 TX_SEMAPHORE decoder_semaphore;
 
@@ -68,7 +68,7 @@ __attribute__((aligned(8))) static UCHAR s_decoder_stack[STACK_SIZE_DECODER];
 
 
 
-UartRxFrame_t rx_frame;
+
 
 static void decoder_thread_entry(ULONG thread_input);
 static void ui_thread_entry(ULONG thread_input);
@@ -127,7 +127,7 @@ void tx_application_define(void *first_unused_memory)
 
 
     /* 创建信号量 */
-    #if 1
+    #if 0
     tx_semaphore_create(&decoder_semaphore, "DecoderSemaphore", 0);
 	#else
 
@@ -213,7 +213,7 @@ void tx_application_define(void *first_unused_memory)
  static void decoder_thread_entry(ULONG thread_input)
 {
 
-    //UartRxFrame_t frame;
+    UartRxFrame_t frame;
     uint8_t calc_bcc;
     uint8_t recv_bcc;
 
@@ -221,7 +221,7 @@ void tx_application_define(void *first_unused_memory)
   
 	while(1)
     {
-     #if 1
+     #if 0
        // 阻塞等待 ISR 投递
       if(tx_semaphore_get(&decoder_semaphore, TX_WAIT_FOREVER) == TX_SUCCESS)
       {
@@ -475,7 +475,7 @@ void tx_application_define(void *first_unused_memory)
 	*Return Ref:NO
 	*
 *******************************************************************************/
-#if 1
+#if 0
 void decoder_semaphore_xtask(void)
 {
 
@@ -485,12 +485,22 @@ void decoder_semaphore_xtask(void)
 
 }
 #else
-void decoder_quenu_xtask(void)
+UINT decoder_quenu_xtask(const UartRxFrame_t *p_frame)
 {
 	
-	// 投递到队列
-    tx_queue_send(&uart1_rx_queue, &data, TX_NO_WAIT);
+	ULONG msg_buf[TX_4_ULONG] = {0}; // 严格 4 字节对齐且固定 16 字节
 
+    if (p_frame == NULL)
+    {
+        return TX_PTR_ERROR;
+    }
+
+    // 安全拷贝（防止 sizeof(UartRxFrame_t) 不足 16 字节时发生越界读取）
+    size_t copy_len = (sizeof(UartRxFrame_t) <= sizeof(msg_buf)) ? sizeof(UartRxFrame_t) : sizeof(msg_buf);
+    memcpy(msg_buf, p_frame, copy_len);
+
+    // 在中断中投递，必须使用 TX_NO_WAIT
+    return tx_queue_send(&g_usart1_rx_queue, msg_buf, TX_NO_WAIT);
 
 }
 
