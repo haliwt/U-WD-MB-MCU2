@@ -435,7 +435,8 @@ static void evt_open_on(void)
 {
     if (gpro_t.wifi_connected_success_flag == 1)
     {
-        gpro_t.g_power_flag = 1;
+        beep_short_beep();
+		gpro_t.g_power_flag = 1;
         System_Status_PowerOn();
         MqttData_Publish_SetOpen(1);
 		tx_thread_sleep(20);
@@ -453,7 +454,7 @@ static void evt_open_off(void)
 {
     if (gpro_t.wifi_connected_success_flag == 1)
     {
-  
+        beep_short_beep();
         gpro_t.g_power_flag = 0;
         System_Status_PowerOff();
 
@@ -691,8 +692,8 @@ static void evt_fan(void)
         beep_short_beep();//BEEP_ON();
 		fan_run_state();
         MqttData_Publis_SetFan(gpro_t.fan_speed_level);
-		
-
+		SendWifiData_To_PanelWindSpeed(gpro_t.fan_speed_level);
+        tx_thread_sleep(3);
         wifi_t.wifi_rx_signal_f = 0xfe;
     }
 }

@@ -257,7 +257,7 @@ static void property_report_SetTemp(uint8_t temp)
 {
      message[0] = '\0'; // 只需将第一个字符设为结束符，逻辑上就成了空字符串
 	
-	 message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up03\\\"\\,\\\"params\\\":{\\\"gpro_t.dht11_temperature\\\":%d}}\"\r\n",temp);
+	 message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up03\\\"\\,\\\"params\\\":{\\\"temperature\\\":%d}}\"\r\n",temp);
 								  
 	//at_send_data((uint8_t *)message, message_len);
 	//USART2_DMA_Send((uint8_t *)message, message_len);

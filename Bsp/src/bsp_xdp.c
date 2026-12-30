@@ -16,43 +16,7 @@
 CMD_RETRY_T  g_cmd_retry;
 
 
-#if 0
-typedef struct Msg
-{
-    
-	uint8_t   cmd_notice;
-	uint8_t   execuite_cmd_notice;
-	uint8_t   copy_cmd_flag;
-	uint8_t   rx_data_flag;	
-    uint8_t   bcc_check_code;
-	uint8_t   check_code_hex;
-    uint8_t   receive_data_length;
-    uint8_t   data_length;
-	uint8_t   rc_data_length;
-	uint8_t   total_data_length;
-    uint8_t   rx_end_code;
-	uint8_t   rx_total_numbers;
-	bool     decoder_copy_cmd_flag ;
-	uint8_t   rx_data[4];
-	uint8_t   usData[12];
-	uint8_t   desData[12];
 
-}MSG_T;
-
-MSG_T   gl_tMsg; 
-
-uint8_t inputBuf[1];
-
-
-
-//static void usart1_protocol_state_machine(uint8_t *pdata);
-
-volatile uint8_t rx_usart1_data_counter=0;
-
-uint8_t parse_exit_flag,parse_decoder_flag;
-
-
-#endif 
 /**********************************************************************
     *
     *Function Name:uint8_t bcc_check(const unsigned char *data, int len) 
@@ -186,12 +150,12 @@ void usart1_isr_callback_handler(uint8_t data)
 
 }
 #else 
-//UartRxFrame_t rx_frame;
+UartRxFrame_t rx_frame;
 
 void usart1_isr_callback_handler(uint8_t data)
 {
     static uint8_t rx_state = 0;
-    static UartRxFrame_t rx_frame;
+   // static UartRxFrame_t rx_frame;
 
     switch (rx_state)
     {
@@ -1125,6 +1089,7 @@ static void on_wifi_notice(const uint8_t *pddata)
 
 
 }
+
 //0x20: 手机开机和关机指令
 //0x21: 手机通过APP 设置定时关机和开机。
 //0x22: //PTC ON OR OFF by compare temperature value .
@@ -1172,13 +1137,13 @@ static void on_cmd_ptc_enable_now(const uint8_t *pddata)
 
 // 0x27/0x17/0x07: APP 端 AI 模式同步
 
-//0x2A/1A: //smart phone or display  board set temperature .receive.
+//0x2A //smart phone or display  board set temperature .receive.
 static void on_data_set_temperature_value(const uint8_t *pddata)
 {
      if(pddata[4] == 0x01){
 
 	     gpro_t.set_up_temperature_value = pddata[5];
-	 	 gpro_t.disp_set_temp_rx_flag = true;
+	 	 gpro_t.disp_set_temp_rx_flag = 1;
 		 
      }
 	 

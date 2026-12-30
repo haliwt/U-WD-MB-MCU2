@@ -83,7 +83,7 @@ typedef struct _main_ref{
  bool    set_temperature_special_flag;
  bool    g_manual_shutoff_dry_flag ;
  bool    direct_compare_temp_flag ;
- bool    disp_set_temp_rx_flag;
+ uint8_t    disp_set_temp_rx_flag;
 
  /***********end*******************/
 

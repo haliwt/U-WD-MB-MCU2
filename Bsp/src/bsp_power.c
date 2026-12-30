@@ -273,13 +273,14 @@ static void handler_wifi_update_data(void)
 
   static uint8_t default_tem_value = 0xff ;
    if(gpro_t.wifi_connected_success_flag==1 && gpro_t.ptc_high_temperature_f == false && gpro_t.fan_warning_flag ==false){
-   	      if(gpro_t.disp_set_temp_rx_flag== true){
-			   	gpro_t.disp_set_temp_rx_flag = false;
-				if(default_tem_value != gpro_t.set_up_temperature_value){
-				  default_tem_value = gpro_t.set_up_temperature_value;
-				  MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
+   	      if(gpro_t.disp_set_temp_rx_flag== 1){
+			  
+				
+				MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
+		        tx_thread_sleep(20);
+		      gpro_t.disp_set_temp_rx_flag ++;
 
-				}
+				
 					   
 		  }
 		  wifi_power_on_handler();
