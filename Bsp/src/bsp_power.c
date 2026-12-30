@@ -76,7 +76,7 @@ static void handler_wifi_notice(void);
 // --- 4. åˆå§‹åŒ–åˆ†æ—¶ä»»åŠ¡è¡¨ ---
 TimeSharingTask_t g_tasks[] = {
  
-    {0, 1000,      handler_wifi_update_data},      //3s = 3 *100ms = 
+    {0, 20,        handler_wifi_update_data},      //3s = 3 *100ms = 
     {0, 5000,      handler_works_hours},            //50s= 5000 * 10ms =5000*10ms = 50000ms =50s
     {0, 770,       handler_fan_adc},                //
     {0, 24000,     handler_wifi_update_temp_humidity},//240s * 240 = 240s=4 åˆ†é’Ÿ
@@ -271,22 +271,29 @@ static void power_on_cycle_handler(void)
 static void handler_wifi_update_data(void)
 {
 
-  static uint8_t default_tem_value = 0xff ;
-   if(gpro_t.wifi_connected_success_flag==1 && gpro_t.ptc_high_temperature_f == false && gpro_t.fan_warning_flag ==false){
-   	      if(gpro_t.disp_set_temp_rx_flag== 1){
+    if(gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.wifi_connected_success_flag== false || gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag ==true) return ;
+   	      
+
+           if(gpro_t.disp_set_temp_rx_flag== 1){
 			  
-				
 				MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
-		        tx_thread_sleep(20);
-		      gpro_t.disp_set_temp_rx_flag ++;
+		        //tx_thread_sleep(20);
+		        gpro_t.disp_set_temp_rx_flag ++;
 
 				
-					   
-		  }
-		  wifi_power_on_handler();
-      }
-    
+			}
+
+		    if(gpro_t.wifi_check_net_f == 2){//at once run process
+			   //1.检查连接网络状态
+			   // 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
+			
+					wifi_parse_connect_state();
+					
+			}
+		    wifi_update_data_handler();
 }
+    
+
  /**
  *
  *@brief 
@@ -548,13 +555,7 @@ static void handler_link_wifi(void)
 			link_wifi_net_handler();
 		}
 	} 
-	else  if(gpro_t.wifi_check_net_f == 2){//at once run process
-	   //1.检查连接网络状态
-	   // 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
 	
-			wifi_parse_connect_state();
-			
-	}
 
 	
 		  
@@ -570,13 +571,12 @@ static void handler_link_wifi(void)
 **/
 static void handler_wifi_get_beijing_time(void)
 {
-   
-
+    
+   connect_ifnot_wifi_to_display();
   if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 || gpro_t.wifi_connected_success_flag == false ) return ;
   if(gpro_t.wifi_check_net_f ==1) return ;
       get_beijing_thime_handler();
-
-   	
+     
  }
 
 /**

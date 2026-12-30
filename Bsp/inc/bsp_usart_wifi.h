@@ -62,6 +62,9 @@ void Parse_Tencent_Data(void) ;
 
 int8_t parse_wifi_time(void);
 
+void Parse_Tencent_Cloud_Params(const char *rx_buf);
+
+
 #endif 
 
 

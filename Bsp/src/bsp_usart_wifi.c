@@ -38,6 +38,7 @@ typedef enum
  uint8_t set_temperature_value,power_on_f;
  static void Wifi_Event_Process(void);
 
+ static bool json_get_int_value(const char *json_str, const char *key, int *out_val);
 
 
 
@@ -168,20 +169,24 @@ void Parse_Tencent_Data(void)
 		
 	    //gpro_t.phone_app_timer_power_on_flag= 1;
 	    // 寻找 "open": 之后的值
-	    if(gpro_t.g_power_flag == 0){
+	    if(gpro_t.g_power_flag == false){
 		     // 寻找 "ptc": 之后的值
 		
 
             if(strstr((const char *)wifi_t.rx_data_array, "\"sonic\":1"))
 		    {
-		        
+		        gpro_t.g_mouse_flag = 1;
 				gpro_t.phone_app_timer_power_on_flag= 1;
 				gpro_t.wifi_connected_success_flag =1;
+				
+				
 		    }
 			else if(strstr((const char *)wifi_t.rx_data_array, "\"sonic\":0")){
+				 gpro_t.g_mouse_flag = 0;
 
 				 gpro_t.phone_app_timer_power_on_flag= 1;
 			     gpro_t.wifi_connected_success_flag =1;
+			     
 
 			}
 		    // 寻找 "Anion": 之后的值
@@ -197,43 +202,21 @@ void Parse_Tencent_Data(void)
 			       gpro_t.wifi_connected_success_flag =1;
 	        }
 
-		  #if 0
-		    char *p2 = strstr((char *)wifi_t.rx_data_array, "\"ptc\":");
-			if (p2)
-			{
-               #if 0
-				p2 = strchr(p2, ':');   // 找到真正的冒号
-				if (p2)
-				{
-					PTC_heat_open_f = atoi(p2 + 1);	 // 冒号后面一定是数字
-					set_temperature_value_f =0;
-				     gpro_t.phone_app_timer_power_on_flag= 1;
-				}
-				#else 
-					 // 速度比 strchr 快，兼容性比固定字符串好
-				    PTC_heat_open_f = atoi(p2 + 6); 
-				    //gpro_t.ptc_manual_off_lock_flag = (PTC_heat_open_f == 0) ? 1 : 0; // 自动处理联动逻辑
-				    set_temperature_value_f =0;
-				    gpro_t.phone_app_timer_power_on_flag = 1;
-
-				#endif 
-				 
-			}
-          #else  
 		    if(strstr((const char *)wifi_t.rx_data_array, "\"ptc\":0")){
 			
 				gpro_t.ptc_manual_off_lock_flag = 1;
 		        gpro_t.phone_app_timer_power_on_flag= 1;
 				gpro_t.wifi_connected_success_flag =1;
+				gpro_t.g_dry_flag = 0;
 			}
 			else if(strstr((const char *)wifi_t.rx_data_array, "\"ptc\":1")){
 			
 				gpro_t.ptc_manual_off_lock_flag = 0;
 			    gpro_t.phone_app_timer_power_on_flag= 1;
 				gpro_t.wifi_connected_success_flag =1;
+				gpro_t.g_dry_flag = 1;
 
 			}
-			#endif 
 		
 	    }
 	
@@ -1043,4 +1026,118 @@ int8_t parse_wifi_time(void) //, DateTime_t *dt)
   return 0; // 防止外层 if 不满足时没有返回值
 }
 
+
+
+#include <string.h>
+#include <stdlib.h>
+#include <stdint.h>
+#include <stdbool.h>
+
+/**
+ * @brief  从 JSON 字符串中安全提取指定整数键值（兼容 "key":val 与 \"key\":val）
+ * @param  json_str : 接收到的完整字符串（必须以 '\0' 结尾）
+ * @param  key      : 键名（不带引号，例如 "Anion"）
+ * @param  out_val  : 输出解析到的整数值指针
+ * @retval true: 找到并成功提取; false: 未找到该字段
+ */
+static bool json_get_int_value(const char *json_str, const char *key, int *out_val)
+{
+    char pattern[28];
+    const char *p = NULL;
+
+    if (json_str == NULL || key == NULL || out_val == NULL)
+    {
+        return false;
+    }
+
+    // 1. 优先匹配标准 JSON 键名: "key":
+    snprintf(pattern, sizeof(pattern), "\"%s\":", key);
+    p = strstr(json_str, pattern);
+
+    // 2. 若未找到，兼容带反斜杠转义的键名: \"key\":
+    if (p == NULL)
+    {
+        snprintf(pattern, sizeof(pattern), "\\\"%s\\\":", key);
+        p = strstr(json_str, pattern);
+    }
+
+    if (p != NULL)
+    {
+        p += strlen(pattern); // 跳过键名与冒号
+
+        // 跳过冒号后可能存在的空格或制表符
+        while (*p == ' ' || *p == '\t')
+        {
+            p++;
+        }
+
+        // 确认紧跟的是数字或负号（防止误解析 null 或字符串）
+        if ((*p >= '0' && *p <= '9') || *p == '-')
+        {
+            *out_val = atoi(p);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * @brief  解析腾讯云下发的设备控制参数（Anion, ptc, sonic, state, find, temperature）
+ * @param  rx_buf : UART2 接收到的完整帧字符串
+ */
+void Parse_Tencent_Cloud_Params(const char *rx_buf)
+{
+    int val = 0;
+
+    // 1. 过滤掉上报回执（report_reply）或空指针，仅处理控制下发或包含 params 的消息
+    if (rx_buf == NULL || strstr(rx_buf, "\"report_reply\"") != NULL)
+    {
+        return;
+    }
+
+    // 2. 逐个独立解析各属性（用独立的 if，支持单字段下发或多字段同时下发）
+    if (json_get_int_value(rx_buf, "open", &val))
+    {
+        gpro_t.g_power_flag = (val != 0) ? 1 : 0;
+        // TODO: 触发开机/关机动作标志
+    }
+
+    if (json_get_int_value(rx_buf, "Anion", &val))
+    {
+        // 负离子开关 (0 或 1)
+        gpro_t.g_plasma_flag = (uint8_t)val; // 请替换为你的实际结构体成员名
+    }
+
+    if (json_get_int_value(rx_buf, "ptc", &val))
+    {
+        // PTC 加热开关 (0 或 1)
+        gpro_t.g_dry_flag = (uint8_t)val;   // 请替换为你的实际结构体成员名
+    }
+
+    if (json_get_int_value(rx_buf, "sonic", &val))
+    {
+        // 超声波/驱蚊等模块开关 (0 或 1)
+        gpro_t.g_mouse_flag = (uint8_t)val; // 请替换为你的实际结构体成员名
+    }
+
+    if (json_get_int_value(rx_buf, "state", &val))
+    {
+        // 工作模式/状态
+        gpro_t.g_ai_flag = (uint8_t)val; // 请替换为你的实际结构体成员名
+    }
+
+    if (json_get_int_value(rx_buf, "find", &val))
+    {
+        // 风速档位/百分比 (例如 100)
+        gpro_t.fan_speed_level = (uint8_t)val;  // 请替换为你的实际结构体成员名
+    }
+
+    if (json_get_int_value(rx_buf, "temperature", &val))
+    {
+        // 设定目标温度 (例如 40)
+        gpro_t.set_up_temperature_value = (uint8_t)val;
+       // gpro_t.setting_temperature_value = true;
+    }
+}
 

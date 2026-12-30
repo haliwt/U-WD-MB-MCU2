@@ -22,35 +22,7 @@ void power_off_mainboard_fun(void)
   *
   *
 **/
-void power_on_led_open_handler(void)
-{
-	if(gpro_t.phone_app_timer_power_on_flag==0){
 
-	     
-		 LED_POWER_ON();
-		 LED_TIME_ON();
-		
-	
-		gpro_t.g_dry_flag = true;        // 默认开启加热
-	    gpro_t.g_mouse_flag = true;     // 默认开启超声波
-	    gpro_t.g_plasma_flag = true;          // 默认开启等离子
-	   // LED_DRY_ON();
-
-
-	  }
-	  else{
-	     gpro_t.connect_wifi_state = true;
-		// LED_WIFI_ON();
-		 LED_POWER_ON();
-	   }
-
-    
-	   tx_thread_sleep(20);
-
-    
-	   tx_thread_sleep(20);
-	 
-}
 /**
   * @brief  fan run is ok
   * @note  

@@ -118,10 +118,15 @@ void System_Status_PowerOn(void)
 	fan_wind_speed_full();
 
 
-	if(gpro_t.phone_app_timer_power_on_flag !=1){ //æ‰‹æœºå®šæ—¶å¼€æœº
+	if(gpro_t.phone_app_timer_power_on_flag == false){ //æ‰‹æœºå®šæ—¶å¼€æœº
 	
 		power_on_peripheral_handler();
     }
+	else{
+       
+        smart_app_power_on_handler();
+
+	}
 
 	
 
@@ -236,6 +241,36 @@ void power_on_peripheral_handler(void)
 	PLASMA_ON();
 	ultra_sound_on();
 	fan_wind_speed_full();
+}
+
+void smart_app_power_on_handler(void)
+{
+   if(gpro_t.g_dry_flag == true){
+     PTC_ON();
+
+   }
+   else{
+     PTC_OFF();
+   }
+
+   if(gpro_t.g_plasma_flag == true){
+     PLASMA_ON();
+
+   }
+   else{
+     PLASMA_OFF();
+   }
+
+   if(gpro_t.g_mouse_flag == true){
+      ultra_sound_on();
+
+   }
+   else{
+      ultra_sound_off();
+   }
+   
+
+
 }
 
 
@@ -705,6 +740,64 @@ void wifi_parse_connect_state(void)
 //	#endif 
 
     }
+
+}
+
+/**
+*
+*@brief 
+*@param  
+*
+**/
+void connect_ifnot_wifi_to_display(void)
+{
+   static uint8_t sw_flag;
+   static uint32_t wait_timeout = 0; // 新增：用于非阻塞等待的时间戳
+
+    if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_connected_tencent_flag == true) return;
+
+
+   
+    // 如果当前正处于“等待响应”的时间段内，直接跳出，让 UI 任务跑别的 Slot
+    if (tx_time_get() < wait_timeout) {
+        return; 
+    }
+
+  if(gpro_t.wifi_connected_success_flag == true  && gpro_t.soft_version == 0){ //WT.EDIT 2026.02.27
+
+			sw_flag = sw_flag ^ 0x01;
+			if(sw_flag == 1){
+				
+					SendWifiData_olderCmd(0x1F,0x01);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
+				    wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
+				
+			}
+			else{
+				
+					SendWifiData_To_Data(0x1F,0x01);
+				    wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
+			       
+			}
+             gpro_t.wifi_run_step = 8;
+		}
+		else if(gpro_t.wifi_connected_success_flag ==0  && gpro_t.soft_version ==0){ //WT.EDIT 2026.02.27
+		
+			sw_flag = sw_flag ^ 0x01;
+			if(sw_flag == 1){
+				
+					SendWifiData_olderCmd(0x1F,0x0);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
+				    wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
+					
+			}
+			else{
+				
+				SendWifiData_To_Data(0x1F,0x0);
+				wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
+				
+			}
+			
+		}
+		
 
 }
 

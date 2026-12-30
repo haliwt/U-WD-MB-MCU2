@@ -8,7 +8,7 @@
 
 void wifi_power_off_handler(void);
 
-void wifi_power_on_handler(void);
+void wifi_update_data_handler(void);
 
 #endif 
 

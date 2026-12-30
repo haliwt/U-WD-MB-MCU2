@@ -18,19 +18,19 @@ static void Update_Dht11_Totencent_Value(void);
 
 
 
+
 /**********************************************************************
 	**
-	*Function Name : void wifi_power_on_handler(void)
+	*Function Name : void wifi_update_data_handler(void)
 	*Function: 
 	*Input Ref: 
 	*Return Ref:NO
 	*
 ************************************************************************/
-uint8_t  wifi_first_connectoed_cloud_f;
-void wifi_power_on_handler(void)
+void wifi_update_data_handler(void)
 {
     static uint8_t sw_flag=0;
-	static uint8_t counter_1=0,counter=0,send_times=0;
+	static uint8_t counter_1=0,counter_dc=0,send_times=0;
 	static uint32_t wait_timeout = 0; // 新增：用于非阻塞等待的时间戳
     
     
@@ -52,59 +52,36 @@ void wifi_power_on_handler(void)
 
 
 	   }
-	   else if(gpro_t.wifi_connected_success_flag ==1 && gpro_t.phone_app_timer_power_on_flag ==0){
+	   else{
     
-		     if(gpro_t.g_power_flag){
-		         MqttData_Publish_SetOpen(1);  
-				 wait_timeout=tx_time_get()+20;// tx_thread_sleep(20);
-			
-				 gpro_t.wifi_run_step =1;
-		  }
+		      MqttData_Publish_SetOpen(1);  
+			   wait_timeout=tx_time_get()+20;// tx_thread_sleep(20);
+			    gpro_t.wifi_run_step =1;
+		  
 		
 	  }
-	  else{
-        gpro_t.wifi_run_step =1;
-	  }
+	 
 	 break;
 
 	 case 1:
 	 	if(gpro_t.phone_app_timer_power_on_flag ==1){
 
-	       //gpro_t.set_up_temperature_value=40;
-           
-          // MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
+	      
 	       gpro_t.wifi_run_step =2;
 
 
 	   }
-	   else if(gpro_t.wifi_connected_success_flag ==1 && gpro_t.phone_app_timer_power_on_flag ==0){
+	   else{
 		    MqttData_Publish_Update_Data();  
 		    wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);//delay_ms(100);
 	        gpro_t.wifi_run_step =2;
 		}
-		else{
-		 gpro_t.wifi_run_step =2;
-			
-		}
+		
 	 break;
 	 
 	 case 2:
 			
-		if(gpro_t.phone_app_timer_power_on_flag ==1 && gpro_t.g_power_flag == 1){
-		     	//smartphone_timer_power_on_handler();
-				 wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);//Publish_Data_fan_Warning(2);//fan warning 
-			
-			 	 gpro_t.wifi_run_step = 3;
-		 }
-		 else{
-		    gpro_t.wifi_run_step = 3;
-		 }
-
-		
-	 break;
-
-	 case 3:
-	 	if(gpro_t.phone_app_timer_power_on_flag == 1 && gpro_t.g_power_flag ==1 ){
+	 	if(gpro_t.phone_app_timer_power_on_flag == 1){
 
            	gpro_t.fan_speed_level = 100;//gctl_t.set_wind_speed_value=100;
             MqttData_Publis_SetFan(gpro_t.fan_speed_level);//WT.EDIT 2025.12.19
@@ -121,7 +98,7 @@ void wifi_power_on_handler(void)
 
 	 case 4:
 	 	
-		 if(gpro_t.phone_app_timer_power_on_flag == 1 && gpro_t.g_power_flag ==1 ){   
+		 if(gpro_t.phone_app_timer_power_on_flag == 1){   
             gpro_t.set_up_temperature_value=40;
            
             MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
@@ -145,7 +122,7 @@ void wifi_power_on_handler(void)
 
 	   counter_1 ++;
 
-        if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.phone_app_timer_power_on_flag ==0 &&  counter_1 > 3){
+        if(gpro_t.phone_app_timer_power_on_flag ==0 &&  counter_1 > 3){
       
 	     counter_1 =0;
 		   Subscriber_Data_FromCloud_Handler();
@@ -160,69 +137,26 @@ void wifi_power_on_handler(void)
      break; 
 
 	 case 6:
-		counter++;
-         if(gpro_t.wifi_connected_success_flag ==1 &&  gpro_t.phone_app_timer_power_on_flag ==0 && wifi_first_connectoed_cloud_f==0){
-          
-	      if(gpro_t.g_power_flag){
+		
+         if(counter_dc ==0){
+             counter_dc++;
+	     
 		        gpro_t.fan_warning_flag = 0;
 			 	Publish_Data_fan_Warning(0); //fan warning .
 			    wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);//delay_ms(100);
-			 }
-			  wifi_first_connectoed_cloud_f++;
-			  gpro_t.wifi_run_step = 7;
+			     gpro_t.wifi_run_step = 7;
          }
 		 else{
-		  gpro_t.wifi_run_step = 7;
+		   gpro_t.wifi_run_step = 7;
 		 }
 		 
 	break;
 		 
 	 case 7:
-			 
-		if(gpro_t.wifi_connected_success_flag ==1  && gpro_t.soft_version == 0){ //WT.EDIT 2026.02.27
-
-			sw_flag = sw_flag ^ 0x01;
-			if(sw_flag == 1){
-				
-					SendWifiData_olderCmd(0x1F,0x01);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
-				    wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
-				
-			}
-			else{
-				
-					SendWifiData_To_Data(0x1F,0x01);
-				    wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
-			       
-			}
-             gpro_t.wifi_run_step = 8;
-		}
-		else if(gpro_t.wifi_connected_success_flag ==0 && counter > 1 && gpro_t.soft_version ==0){ //WT.EDIT 2026.02.27
-			counter =0;
-			sw_flag = sw_flag ^ 0x01;
-			if(sw_flag == 1){
-				
-					SendWifiData_olderCmd(0x1F,0x0);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
-				    wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
-					
-			}
-			else{
-				
-				SendWifiData_To_Data(0x1F,0x0);
-				wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
-				
-			}
-			 gpro_t.wifi_run_step = 8;
-		}
-		else{
-             gpro_t.wifi_run_step = 8;
-		}
-
-	 break;
-
 	 case 8://3mm run once 
-       if(gpro_t.is_doing_connet_wifi_flag == false && gpro_t.wifi_connected_success_flag ==1 && gpro_t.phone_app_timer_power_on_flag ==0 && wifi_first_connectoed_cloud_f ==1){
+       if(gpro_t.is_doing_connet_wifi_flag == false && gpro_t.wifi_connected_success_flag ==1 && gpro_t.phone_app_timer_power_on_flag ==0){
     
-            wifi_first_connectoed_cloud_f++;
+  
 		  
 		   	SendData_Set_Command(0x1F,0x01);//SendWifiData_To_Data(0x1F,0x01);
              wait_timeout=tx_time_get()+10;//tx_thread_sleep(10);//delay_ms(100);
@@ -255,6 +189,8 @@ void wifi_power_on_handler(void)
 
 }
 
+
+
 /**
 *@breif : power off connector to tencent cloud .
 *@note:
@@ -265,7 +201,7 @@ void wifi_power_on_handler(void)
 void wifi_power_off_handler(void)
 {
    
-  static uint8_t wait_timeout  = 0;
+  static uint32_t wait_timeout  = 0;
 
   if(tx_time_get() < wait_timeout){
 
@@ -416,14 +352,17 @@ void wifi_power_off_handler(void)
 static void Update_Dht11_Totencent_Value(void)
 {
 
-  
-	//Dht11_Read_TempHumidity_Handler(&DHT11);
-	
-	// dht11_read_data(&gctl_t.gDht11_temperature, &gctl_t.gDht11_humidity);
+  static uint32_t wait_timeout  = 0;
 
+  if(tx_time_get() < wait_timeout){
+
+  	  return ;
+
+  }
+	
 
 	MqttData_Publis_ReadTempHum(gpro_t.dht11_temperature_value,gpro_t.dht11_humidity_value);
-    tx_thread_sleep(20);//tx_thread_sleep(20);//delay_ms(200);//HAL_Delay(100);
+    wait_timeout = tx_time_get()+ 500;//delay_ms(100);
 
 }
 
@@ -439,65 +378,49 @@ static void Update_Dht11_Totencent_Value(void)
 static void smartphone_timer_power_on_handler(void)
 {
 
-	//Parse_Json_Statement();
-	static uint32_t wait_timeout = 0; // 新增：用于非阻塞等待的时间戳
-    
-    // 如果当前正处于“等待响应”的时间段内，直接跳出，让 UI 任务跑别的 Slot
-    if (tx_time_get() < wait_timeout) {
-        return; 
-    }
+    if(gpro_t.g_plasma_flag== true){ //Anion
 
-   
-	if(gpro_t.g_plasma_flag==1){ //Anion
-
-
-	
-		SendWifiData_To_Cmd(0x03,0x01);
-	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10; //tx_thread_sleep(10);//delay_ms(100);
+       SendWifiData_To_Cmd(0x03,0x01);
+	   tx_thread_sleep(2);//wait_timeout = tx_time_get() + 10; //tx_thread_sleep(10);//delay_ms(100);
 		
 
 	}
 	else{
-	gpro_t.g_plasma_flag =0;
 	
-		SendWifiData_To_Cmd(0x03,0x0);
-	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
+        SendWifiData_To_Cmd(0x03,0x0);
+	    tx_thread_sleep(2);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
 		
 	}
 
 
-	if(gpro_t.g_mouse_flag==1){
+	if(gpro_t.g_mouse_flag== true){
 
         SendWifiData_To_Cmd(0x04,0x01);
-	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
+	    tx_thread_sleep(2);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
 		
 	}
 	else {
-	 gpro_t.g_mouse_flag = 0;//Ultra_Sound_open_f=0;
 	
 		SendWifiData_To_Cmd(0x04,0x0);
-	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10; //tx_thread_sleep(10);//delay_ms(100);
+	    tx_thread_sleep(2);//wait_timeout = tx_time_get() + 10; //tx_thread_sleep(10);//delay_ms(100);
 		
 	}
 
 
 
-	if(gpro_t.g_dry_flag==1){
+	if(gpro_t.g_dry_flag== true){
 
-	
-		SendWifiData_To_Cmd(0x02,0x01);
-	    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
+	   SendWifiData_To_Cmd(0x02,0x01);
+	    tx_thread_sleep(2);//wait_timeout = tx_time_get() + 10;//tx_thread_sleep(10);//delay_ms(100);
 		
 	}
-	else if(gpro_t.g_dry_flag ==0){
+	else {
 		gpro_t.ptc_manual_off_lock_flag =1;
 		
-		PTC_OFF();//RELAY_OFF();
-		
-			SendWifiData_To_Cmd(0x02,0x0);
+		SendWifiData_To_Cmd(0x02,0x0);
 
-		    tx_thread_sleep(10);//wait_timeout = tx_time_get() + 10;
-		
+		    tx_thread_sleep(2);//wait_timeout = tx_time_get() + 10;
+		PTC_OFF();//RELAY_OFF();
 
 	}
 

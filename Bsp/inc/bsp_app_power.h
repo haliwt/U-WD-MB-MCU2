@@ -29,6 +29,12 @@ void wifi_parse_connect_state(void);
 
 void dc_power_on_wifi_run(void);
 
+void connect_ifnot_wifi_to_display(void);
+
+void smart_app_power_on_handler(void);
+
+
+
 #endif 
 
 
