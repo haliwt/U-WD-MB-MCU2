@@ -701,7 +701,7 @@ void wifi_parse_connect_state(void)
 		}
 	}
 	gpro_t.rx_wifi_data_counter=0;
-	memset(wifi_t.rx_check_wifi, 0, 20);
+	memset(wifi_t.rx_check_wifi, 0, 36);
 
 	if(mqtt_status==1){
 		gpro_t.wifi_connected_success_flag =1;
