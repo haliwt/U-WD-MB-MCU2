@@ -66,7 +66,7 @@ static serviceInfo    sg_info;
 uint8_t gmode;
 
 // led attributes, corresponding to struct LedInfo
-//static char *sg_property_name[] = {"opne", "sonic", "find", "nowtemperature","state","ptc","Anion","gpro_t.dht11_temperature","Humidity"};
+//static char *sg_property_name[] = {"opne", "sonic", "find", "nowtemperature","state","ptc","Anion","temperature","Humidity"};
 /**********************************************************************
     *
     *Function Name:
@@ -125,8 +125,8 @@ static void Mqtt_power_off_Value(void)
 /********************************************************************************
 	*
 	*Function Name:static void property_report_Temp_Humidity(void)
-	*Function :send data to tencent cloud only read gpro_t.dht11_temperature and humidity of data
-	*Input Ref: only read gpro_t.dht11_temperature value and humidiy value
+	*Function :send data to tencent cloud only read temperature and humidity of data
+	*Input Ref: only read temperature value and humidiy value
 	*           
 	*Return Ref:
 	*
@@ -162,7 +162,7 @@ static void property_report_state(void)
    // int        message_len     = 0;
    message[0] = '\0'; // 只需将第一个字符设为结束符，逻辑上就成了空字符串
     Mqtt_Value_Init();
-   message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up01\\\"\\,\\\"params\\\":{\\\"open\\\":%d\\,\\\"Anion\\\":%d\\,\\\"ptc\\\":%d\\,\\\"sonic\\\":%d\\,\\\"state\\\":%d\\,\\\"find\\\":%d\\,\\\"gpro_t.dht11_temperature\\\":%d}}\"\r\n",
+   message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up01\\\"\\,\\\"params\\\":{\\\"open\\\":%d\\,\\\"Anion\\\":%d\\,\\\"ptc\\\":%d\\,\\\"sonic\\\":%d\\,\\\"state\\\":%d\\,\\\"find\\\":%d\\,\\\"temperature\\\":%d}}\"\r\n",
                              sg_info.open,sg_info.anion,sg_info.ptc,sg_info.sonic,sg_info.state,sg_info.find,sg_info.set_temperature);
                                
 	send_usart2_data((const uint8_t *)message, message_len);
@@ -177,7 +177,7 @@ void property_report_update_data(void)
 	//int   message_len	   = 0;
 	 message[0] = '\0'; // 只需将第一个字符设为结束符，逻辑上就成了空字符串
 	 Mqtt_Value_update_data();
-	 message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up02\\\"\\,\\\"params\\\":{\\\"open\\\":%d\\,\\\"Anion\\\":%d\\,\\\"ptc\\\":%d\\,\\\"sonic\\\":%d\\,\\\"state\\\":%d\\,\\\"find\\\":%d\\,\\\"gpro_t.dht11_temperature\\\":%d}}\"\r\n",
+	 message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up02\\\"\\,\\\"params\\\":{\\\"open\\\":%d\\,\\\"Anion\\\":%d\\,\\\"ptc\\\":%d\\,\\\"sonic\\\":%d\\,\\\"state\\\":%d\\,\\\"find\\\":%d\\,\\\"temperature\\\":%d}}\"\r\n",
 								 sg_info.open,sg_info.anion,sg_info.ptc,sg_info.sonic,sg_info.state,sg_info.find,sg_info.set_temperature);
 								   
 	 
@@ -195,7 +195,7 @@ static void property_report_power_off_state(void)
    message[0] = '\0'; // 只需将第一个字符设为结束符，逻辑上就成了空字符串
 
    Mqtt_power_off_Value();
-   message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up01\\\"\\,\\\"params\\\":{\\\"open\\\":%d\\,\\\"Anion\\\":%d\\,\\\"ptc\\\":%d\\,\\\"sonic\\\":%d\\,\\\"state\\\":%d\\,\\\"find\\\":%d\\,\\\"gpro_t.dht11_temperature\\\":%d}}\"\r\n",
+   message_len = snprintf(message, sizeof(message),"\"{\\\"method\\\":\\\"report\\\"\\,\\\"clientToken\\\":\\\"up01\\\"\\,\\\"params\\\":{\\\"open\\\":%d\\,\\\"Anion\\\":%d\\,\\\"ptc\\\":%d\\,\\\"sonic\\\":%d\\,\\\"state\\\":%d\\,\\\"find\\\":%d\\,\\\"temperature\\\":%d}}\"\r\n",
                              sg_info.open,sg_info.anion,sg_info.ptc,sg_info.sonic,sg_info.state,sg_info.find,sg_info.set_temperature);
                                
  
@@ -212,8 +212,8 @@ static void property_report_power_off_state(void)
 /********************************************************************************
 	*
 	*Function Name:static void property_report_Temp_Humidity(void)
-	*Function :send data to tencent cloud only read gpro_t.dht11_temperature and humidity of data
-	*Input Ref: only read gpro_t.dht11_temperature value and humidiy value
+	*Function :send data to tencent cloud only read temperature and humidity of data
+	*Input Ref: only read temperature value and humidiy value
 	*           
 	*Return Ref:
 	*
@@ -248,7 +248,7 @@ static void property_report_SetState(uint8_t dat)
 /********************************************************************************
 	*
 	*Function Name:static void property_report_SetTempFan(void)
-	*Function : sensor of data to tencent cloud  gpro_t.dht11_temperature and humidity of data
+	*Function : sensor of data to tencent cloud temperature and humidity of data
 	*Input Ref: write gpro_t.dht11_temperature value          
 	*Return Ref:
 	*
@@ -353,8 +353,8 @@ static void property_report_SetPtc(uint8_t datptc)
 /********************************************************************************
 	*
 	*Function Name:static void property_report_SetTempFan(void)
-	*Function : sensor of data to tencent cloud  gpro_t.dht11_temperature and humidity of data
-	*Input Ref: only read gpro_t.dht11_temperature value and humidiy value
+	*Function : sensor of data to tencent cloud  temperature and humidity of data
+	*Input Ref: only read temperature value and humidiy value
 	*           
 	*Return Ref:
 	*
@@ -374,8 +374,8 @@ static void property_report_SetFan(uint8_t fan)
 /********************************************************************************
 	*
 	*Function Name:static void property_report_SetTempFan(void)
-	*Function : sensor of data to tencent cloud  gpro_t.dht11_temperature and humidity of data
-	*Input Ref: only read gpro_t.dht11_temperature value and humidiy value
+	*Function : 
+	*Input Ref:
 	*           
 	*Return Ref:
 	*

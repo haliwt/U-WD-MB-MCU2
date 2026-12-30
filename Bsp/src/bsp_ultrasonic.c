@@ -33,7 +33,7 @@ void ultra_sound_off(void)
 
 /**
 *
-*@brief environment gpro_t.dht11_temperature value compare set temperater value
+*@brief environment temperature value compare set temperater value
 *@notice
 *@param
 *@retrval 
