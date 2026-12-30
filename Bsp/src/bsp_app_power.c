@@ -46,7 +46,7 @@ void get_beijing_thime_handler(void)
 
   static uint8_t beijing_counter_flag;
 
-  if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_connected_tencent_flag == true) return ;
+  if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_connected_tencent_flag == true || gpro_t.wifi_check_net_f == 1) return ;
   
   if(gpro_t.beijing_time_flag == false && beijing_counter_flag ==0){
   	  beijing_counter_flag ++;
@@ -359,14 +359,24 @@ void wifi_parse_connect_state(void)
 
 }
 #endif 
+uint8_t checek_wifi_counter;
 
 void auto_detected_wifi_net_state(void)
 {
-  
-	if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_linking_tencent_flag == true|| gpro_t.get_rx_beijing_time_enable == true) return;
+   
+	if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_linking_tencent_flag == true|| gpro_t.get_rx_beijing_time_enable == 1) return;
 
 	//1.检查连接网络状态
 	// 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
+	
+	 if(gpro_t.wifi_check_net_f == 2){
+
+		 wifi_parse_connect_state();
+		checek_wifi_counter++;
+
+
+	 	}
+	 else{
      automatic_network_reconnection();
 	 //wifi_parse_connect_state();
 
@@ -382,7 +392,7 @@ void auto_detected_wifi_net_state(void)
 //        wifi_parse_connect_state();
 //    }
 
-
+	 	}
 
 }
 
@@ -646,7 +656,7 @@ void automatic_network_reconnection(void)
 
       // 巡检周期建议设为 3s (300 ticks)，避免 200ms 高频刷串口
 
-	wifi_parse_connect_state();
+	
     if (tx_time_get() < wait_timeout) {
         return; 
     }
@@ -668,6 +678,7 @@ void automatic_network_reconnection(void)
 	*
 ********************************************************************************/
 
+uint8_t check_wifi_flag;
 
 void wifi_parse_connect_state(void)
 {
@@ -690,12 +701,14 @@ void wifi_parse_connect_state(void)
 		}
 	}
 	gpro_t.rx_wifi_data_counter=0;
-	memset(wifi_t.rx_check_wifi, 0, 50);
+	memset(wifi_t.rx_check_wifi, 0, 20);
 
 	if(mqtt_status==1){
 		gpro_t.wifi_connected_success_flag =1;
+		check_wifi_flag ++ ;
 	}
 	else if(mqtt_status==0){
+		 check_wifi_flag = 0xfe;
 		 gpro_t.dc_connect_net_step = 0;
 		 gpro_t.wifi_off_step=0;
 	     gpro_t.wifi_run_step = 0;

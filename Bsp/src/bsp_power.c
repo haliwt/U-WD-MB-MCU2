@@ -513,7 +513,7 @@ static void handler_auto_check_wifi_state(void)
 
 	if(gpro_t.ptc_high_temperature_f == 1 || gpro_t.fan_warning_flag ==1 ||gpro_t.is_doing_connet_wifi_flag==true)  return ;
 
-	if(gpro_t.get_rx_beijing_time_enable == 1 || gpro_t.get_rx_beijing_time_enable == 2 || gpro_t.get_rx_beijing_time_enable == true) return;
+	if(gpro_t.get_rx_beijing_time_enable == 1 || gpro_t.get_rx_beijing_time_enable == 2 ) return;
 		
 	 auto_detected_wifi_net_state();
 	

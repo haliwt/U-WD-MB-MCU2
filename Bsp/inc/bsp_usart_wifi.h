@@ -24,7 +24,8 @@ typedef struct PROCESS_T{
    uint8_t  rx_data_array[256];//150
    uint8_t  rx_inputBuf[1];
  
-   uint8_t  rx_check_wifi[100];
+   uint8_t  rx_check_wifi[36];
+   uint8_t  rx_beijing_time[40];
    uint8_t  once_rx_data_done;
    uint8_t  rx_data_state;
   // uint16_t rx_counter;

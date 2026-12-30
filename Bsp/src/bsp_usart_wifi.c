@@ -103,7 +103,7 @@ void usart2_rx_callback_invoke(uint8_t data)
 				  wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter] = '\0';
 		  
 				  // 只要收到换行且长度 > 5（过滤空行 \r\n），交由主循环校验关键字
-				  if (data == 0x0A && gpro_t.rx_wifi_data_counter > 5)
+				  if (data == 0x0A && gpro_t.rx_wifi_data_counter > 20)
 				  {
 					  gpro_t.wifi_check_net_f = 2;
 					  gpro_t.rx_wifi_data_counter = 0;
@@ -118,7 +118,7 @@ void usart2_rx_callback_invoke(uint8_t data)
 		  }
 		  else if(gpro_t.get_rx_beijing_time_enable==1){
 
-		        wifi_t.rx_check_wifi[gpro_t.rx_wifi_data_counter] =wifi_t.rx_inputBuf[0];
+		        wifi_t.rx_beijing_time[gpro_t.rx_wifi_data_counter] =wifi_t.rx_inputBuf[0];
 		        gpro_t.rx_wifi_data_counter++;
                   
 				//if(rx_wifi_data_counter  > 20  && *wifi_t.rx_inputBuf==0x0A && wifi_check_net_f ==1){
@@ -1008,7 +1008,7 @@ int8_t parse_wifi_time(void) //, DateTime_t *dt)
    // char *p = strstr(rx_str, "+CIPSNPTIME:");
    
     
-     char *p = strstr((const  char *)wifi_t.rx_check_wifi,  "+CIPSNTPTIME:");
+     char *p = strstr((const  char *)wifi_t.rx_beijing_time,  "+CIPSNTPTIME:");
 	
     if (p == NULL) {
 		gpro_t.get_rx_beijing_time_enable=4;
