@@ -359,42 +359,24 @@ void wifi_parse_connect_state(void)
 
 }
 #endif 
-uint8_t checek_wifi_counter;
+
 
 void auto_detected_wifi_net_state(void)
 {
    
 	if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_linking_tencent_flag == true|| gpro_t.get_rx_beijing_time_enable == 1) return;
 
-	//1.检查连接网络状态
-	// 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
-	
-	 if(gpro_t.wifi_check_net_f == 2){
+	    automatic_network_reconnection();
+		 //wifi_parse_connect_state();
 
-		 wifi_parse_connect_state();
-		checek_wifi_counter++;
-
-
-	 	}
-	 else{
-     automatic_network_reconnection();
-	 //wifi_parse_connect_state();
-
-  // 1. 正在执行重连步骤时（step < 6），专心连网，禁止发状态查询指令干扰串口
-    if (gpro_t.dc_connect_net_step < 6 && gpro_t.wifi_connected_success_flag==false)
-    {
-        auto_connect_wifi_handler();
-    }
-//    else
-//    {
-//        // 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
-//        automatic_network_reconnection();
-//        wifi_parse_connect_state();
-//    }
-
-	 	}
-
+	  // 1. 正在执行重连步骤时（step < 6），专心连网，禁止发状态查询指令干扰串口
+	    if (gpro_t.dc_connect_net_step < 6 && gpro_t.wifi_connected_success_flag==false && gpro_t.wifi_check_net_f != 2)
+	    {
+	        auto_connect_wifi_handler();
+	    }
 }
+
+
 
 /**********************************************************************
 	*

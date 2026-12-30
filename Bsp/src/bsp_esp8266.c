@@ -125,7 +125,7 @@ void wifi_power_on_handler(void)
             gpro_t.set_up_temperature_value=40;
            
             MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
-			//wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);//delay_ms(100);
+			wait_timeout=tx_time_get()+20;//tx_thread_sleep(20);//delay_ms(100);
 			    
 		    gpro_t.phone_app_timer_power_on_flag++;
 			gpro_t.wifi_run_step = 5;

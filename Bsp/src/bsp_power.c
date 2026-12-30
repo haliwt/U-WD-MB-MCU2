@@ -76,17 +76,16 @@ static void handler_wifi_notice(void);
 // --- 4. åˆå§‹åŒ–åˆ†æ—¶ä»»åŠ¡è¡¨ ---
 TimeSharingTask_t g_tasks[] = {
  
-    {0, 300,       handler_wifi_update_data},      //3s = 3 *100ms = 
-    {0, 2800,      handler_works_hours},            //28s= 28 * 100ms = 
-    {0, 770,       handler_fan_adc},
-    {0, 24000,     handler_wifi_update_temp_humidity},//10ms * 240 = 240s=4 åˆ†é’Ÿ
-    {0, 220,       handler_fan_speed_state}, 
+    {0, 1000,      handler_wifi_update_data},      //3s = 3 *100ms = 
+    {0, 5000,      handler_works_hours},            //50s= 5000 * 10ms =5000*10ms = 50000ms =50s
+    {0, 770,       handler_fan_adc},                //
+    {0, 24000,     handler_wifi_update_temp_humidity},//240s * 240 = 240s=4 åˆ†é’Ÿ
+    {0, 2200,      handler_fan_speed_state},          //22s
     {0, 10,        handler_link_wifi},               //14*1ms =140ms
-    {0, 4200,      handler_auto_check_wifi_state},        //5åˆ†é’Ÿ = æ¢ç®—å…³ç³»5 * 60 = 300 ç§’ï¼Œ300 * 100 = 30000 ä¸ª tickï¼›
-    {0, 270,       handler_wifi_report},
-    {0, 400,       handler_read_dht11_to_outside_diplay},
-    {0, 520,       handler_wifi_get_beijing_time},   /* 510 ticks = 180.0s = 3åˆ†é’Ÿ */
-    {0, 6300,      handler_report_wifi_tecent},  /*63s = 63 * 100ms =  6300   */
+    {0, 18000,     handler_auto_check_wifi_state},    //3 minutes = 18000*10ms =180000ms = 180s
+    {0, 500,       handler_read_dht11_to_outside_diplay}, // 5s = 500 *10ms= 5000ms 
+    {0, 6000,      handler_wifi_get_beijing_time},   /* 1minute = 6000 * 10ms=   */
+    {0, 6700,      handler_report_wifi_tecent},  /*67s = 6700 * 10ms =  6700   */
     {0, 12400,     handler_wifi_notice}         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
     
 	
@@ -548,6 +547,13 @@ static void handler_link_wifi(void)
 			link_wifi_net_handler();
 		}
 	} 
+	else  if(gpro_t.wifi_check_net_f == 2){//at once run process
+	   //1.检查连接网络状态
+	   // 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
+	
+			wifi_parse_connect_state();
+			
+	}
 
 	
 		  
