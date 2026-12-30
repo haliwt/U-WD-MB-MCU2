@@ -322,7 +322,7 @@ void Parse_Tencent_Data(void)
 	else if(strstr((const char *)wifi_t.rx_data_array,"\"state\":1") && gpro_t.g_power_flag == 1){
           
           
-            
+            gpro_t.g_ai_flag = 1;
 			wifi_t.rx_data_array[0]='\0';
 	        memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
 			wifi_t.wifi_rx_signal_f= STATE_AI_MODEL_ITEM;
@@ -336,7 +336,7 @@ void Parse_Tencent_Data(void)
     else if(strstr((const char *)wifi_t.rx_data_array,"\"state\":2") && gpro_t.g_power_flag == 1){
         
             
-            
+            gpro_t.g_ai_flag = 0;
 			wifi_t.rx_data_array[0]='\0';
 	        memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
 			wifi_t.wifi_rx_signal_f= STATE_TIMER_MODEL_ITEM;
@@ -419,14 +419,27 @@ static void evt_open_on(void)
     if (gpro_t.wifi_connected_success_flag == 1)
     {
         beep_short_beep();
-		gpro_t.g_power_flag = 1;
-        System_Status_PowerOn();
-        MqttData_Publish_SetOpen(1);
-		tx_thread_sleep(20);
+		
+			gpro_t.g_power_flag = 1;
+	        System_Status_PowerOn();
+	      
 
-      
-         SendWifiData_To_Cmd(0x20, 0x01);
-		 tx_thread_sleep(2);
+	      if(gpro_t.phone_app_timer_power_on_flag==0){
+	        SendWifiData_To_Cmd(0x01,0x01); 
+			tx_thread_sleep(3);
+			SendWifiData_To_Cmd(0x31,0x01); 
+			tx_thread_sleep(3);
+	      	}
+		    else{
+               SendWifiData_To_Cmd(0x21,0x01); //smart phone is open that App timer 
+			   tx_thread_sleep(3);//HAL_Delay(10);
+
+            }
+			MqttData_Publish_SetOpen(1);  
+			tx_thread_sleep(20);
+	
+
+		
         
 
         wifi_t.wifi_rx_signal_f = 0xfe;
@@ -442,8 +455,10 @@ static void evt_open_off(void)
         System_Status_PowerOff();
 
         
-           SendWifiData_To_Cmd(0x20, 0x00);
-            tx_thread_sleep(2);
+         SendWifiData_To_Cmd(0x01,0); //smart phone is power off
+         tx_thread_sleep(3);
+		 SendWifiData_To_Cmd(0x31,0); //smart phone is power off
+         tx_thread_sleep(3);
         
 
         MqttData_Publish_PowerOff_Ref();
@@ -616,22 +631,13 @@ static void evt_timer_mode(void)
 static void evt_ai_mode(void)
 {
  
-	if (gpro_t.g_power_flag == 1)
-    {
-     
-        key_mode_short_handler();
-       
+	SendWifiData_To_Cmd(0x27, 0x01);
+	tx_thread_sleep(2);//wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);
 
-        
-            SendWifiData_To_Cmd(0x27, 0x01);
-			tx_thread_sleep(2);//wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);
-        
 
-        MqttData_Publish_AitState(1);
-		
-
-        wifi_t.wifi_rx_signal_f = 0xfe;
-    }
+	MqttData_Publish_AitState(1);
+	wifi_t.wifi_rx_signal_f = 0xfe;
+    
 }
 
 static void evt_temperature(void)
@@ -643,25 +649,19 @@ static void evt_temperature(void)
 
         gpro_t.ptc_manual_off_lock_flag = 0;
         gpro_t.set_temperature_value_flag = 1;
-        //key_input_temp_f = 4;
-        //time_1s_counter = 0;
+        
 
       
          SendWifiData_To_Data(0x2A, gpro_t.set_up_temperature_value);
-		 tx_thread_sleep(10);
-        
+		 tx_thread_sleep(3);
+         SendWifiData_To_Data(0x3A, gpro_t.set_up_temperature_value); //smart phone set temperature value .
+		 tx_thread_sleep(3);//tx_thread_sleep(1);//HAL_Delay(10);
         
 		//direct_compare_set_temp_value();
 
         MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
 		
-		if(gpro_t.g_mouse_flag==1){//WT.EDIT 2026-07-03
-			MqttData_Publish_SetPtc(1);
-		}
-		else{
-		    MqttData_Publish_SetPtc(0);
-
-		}
+		
 
         wifi_t.wifi_rx_signal_f = 0xfe;
     }
@@ -705,7 +705,8 @@ static const wifi_evt_handler_t wifi_evt_table[WIFI_EVT_MAX] =
     evt_timer_mode,     // STATE_TIMER_MODEL_ITEM
     evt_ai_mode,        // STATE_AI_MODEL_ITEM
     evt_temperature,    // TEMPERATURE_ITEM
-    evt_fan             // FAN_ITEM
+    evt_fan,             // FAN_ITEM
+    
 };
 
 static void Wifi_Event_Process(void)

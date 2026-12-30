@@ -282,14 +282,54 @@ static void handler_wifi_update_data(void)
 
 				
 			}
-
-		    if(gpro_t.wifi_check_net_f == 2){//at once run process
+            if(gpro_t.wifi_check_net_f == 2){//at once run process
 			   //1.检查连接网络状态
 			   // 2. 连网流程已走完但未成功时，才周期性查询 MQTT 状态并解析
 			
 					wifi_parse_connect_state();
 					
 			}
+
+			if(gpro_t.rx_ptc_notice == 1){
+                 
+			   gpro_t.rx_ptc_notice =0; 
+			   MqttData_Publish_SetPtc(1);
+
+            }
+			else if(gpro_t.rx_ptc_notice == 2){
+                 
+			   gpro_t.rx_ptc_notice =0; 
+			   MqttData_Publish_SetPtc(0);
+
+            }
+
+			if(gpro_t.rx_plasma_notice == 1){
+                 
+			   gpro_t.rx_plasma_notice  =0; 
+			    MqttData_Publish_SetPlasma(1);
+
+            }
+			else if(gpro_t.rx_plasma_notice  == 2){
+                 
+			   gpro_t.rx_plasma_notice  =0;
+			    MqttData_Publish_SetPlasma(0);
+
+            }
+
+			if(gpro_t.rx_mouse_notice == 1){
+                 
+			   gpro_t.rx_mouse_notice  =0; 
+			    MqttData_Publish_SetUltrasonic(1);
+
+            }
+			else if(gpro_t.rx_mouse_notice  == 2){
+                 
+			   gpro_t.rx_mouse_notice  =0; 
+			    MqttData_Publish_SetUltrasonic(0);
+
+            }
+
+			
 
 			
 		    wifi_update_data_handler();
@@ -357,18 +397,19 @@ static void handler_wifi_report(void)
 *@retval
 *
 **/
-uint8_t wifi_notice_counter;
+
 static void handler_wifi_notice(void)
 {
     static uint8_t send_switch;
-	wifi_notice_counter++;
+	
    
-	send_switch++;
+	send_switch = send_switch ^ 0x01;
    if(send_switch ==1){
+
 		if(gpro_t.wifi_connected_success_flag== true){
 			SendData_Set_Command(0x1F,0x01);
 			tx_thread_sleep(3);
-		 }
+		  }
 		 else{
 
 		    SendData_Set_Command(0x1F,0);
@@ -377,14 +418,14 @@ static void handler_wifi_notice(void)
 		 }
 	}
 	else{
-		send_switch=0;
+	
 	   if(gpro_t.wifi_connected_success_flag== true){ //older software DATA.2026-11-25
-			SendWifiData_To_Data(0x1F,0x01);
-			tx_thread_sleep(4);
+			SendWifiData_olderCmd(0x1F,0x01);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
+			tx_thread_sleep(2);
 		}
 	    else{
-		   SendWifiData_To_Data(0x1F,0);
-			tx_thread_sleep(4);
+		   SendWifiData_olderCmd(0x1F,0);//SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
+		   tx_thread_sleep(2);
 		}
 
 
@@ -482,15 +523,6 @@ static void handler_wifi_update_temp_humidity(void)
      }
 	 
  }
- /**
-*
-*@brief 
-*@notice
-*@param
-*@retval
-*
-**/
-
 
 /**
 	*
@@ -748,19 +780,22 @@ static void power_off_handler(void)
 			}
 			else if(gpro_t.g_timer_wifi_counter > 90 &&  gpro_t.wifi_connected_success_flag ==1){
 			
-				   gpro_t.g_timer_wifi_counter =0;
+				  
 
                 get_beijing_thime_handler();
-			
+				if(gpro_t.get_rx_beijing_time_enable==5 || gpro_t.get_rx_beijing_time_enable==3 ){
 
+				    gpro_t.g_timer_wifi_counter =0;
+
+
+				}
+				else if(gpro_t.get_rx_beijing_time_enable==0){
+					gpro_t.get_rx_beijing_time_enable=1;
+				}
+			    
 			}
 
-		   if(gpro_t.get_rx_beijing_time_enable ==2){
-
-		    
-                parse_wifi_time();
-
-             }
+		 
 		
           gon_t.off_step = 3;
 		break;

@@ -1,11 +1,10 @@
 #include "bsp.h"
 
 
-// 为协议中的魔术字节定义常量，提高可读性
+// 为协议中的魔术字节定义常量，提高可读性--rx-
 #define FRAME_HEADER        0xA5        //receive display board header  
-#define FRAME_NUM           0x02          //main deviece number is 0x10 
 #define FRAME_OLD_NUM       0x01          //older version device NUM
-#define FRAME_ACK_NUM       0x80          //new version from main answer singnal 0x80 new version . 
+
 #define FRAME_END_BYTE              0xFE
 #define DATA_FRAME_TYPE_INDICATOR   0x0F
 #define FRAME_COPY_NUM              0xFF   //this is older version .
@@ -822,16 +821,20 @@ static void on_cmd_power(const uint8_t *pddata)
         gon_t.on_step = 0;
         gpro_t.g_power_flag = true;
 		gpro_t.external_display_flag = true;
-        //power_on_peripheral_handler();
-        send_ack_with_delay(0x01, 0x01);
+        SendWifiData_Answer_Cmd(0x01,0x01);
+        tx_thread_sleep(3);
     } 
 	else {
 		beep_short_beep();
         gon_t.off_step = 0;
         gpro_t.g_power_flag = false;
 		gpro_t.external_display_flag = true;
-		send_ack_with_delay(0x01, 0x00);
-        power_off_peripheral_handler();
+		power_off_peripheral_handler();
+		SendWifiData_Answer_Cmd(0x01,0x01);
+        tx_thread_sleep(3);
+		SendWifiData_Answer_Cmd(0x01,0x02);
+        tx_thread_sleep(3);
+       
        
     }
 }
@@ -843,7 +846,7 @@ static void on_cmd_ptc(const uint8_t *pddata)
 			 beep_short_beep();
 			 gpro_t.g_dry_flag = true;
 			 gpro_t.ptc_manual_off_lock_flag = false;
-		
+		     gpro_t.rx_ptc_notice = 1;
              
 			 if(gpro_t.ptc_high_temperature_f ==0 && gpro_t.fan_warning_flag ==0 && cycle_timer_t.wr_rest_ten_minutes_flag  ==0){ //PTC warning flag
 							
@@ -856,6 +859,7 @@ static void on_cmd_ptc(const uint8_t *pddata)
 		else{//power off 
 			 beep_short_beep();
 			 gpro_t.g_dry_flag = false;
+		     gpro_t.rx_ptc_notice = 2;
 		     PTC_OFF();
 			 gpro_t.ptc_manual_off_lock_flag = true;
 			 SendWifiData_Answer_Cmd(0x02,0x0); //close ptc 
@@ -869,6 +873,7 @@ static void on_cmd_plasma(const uint8_t *pddata)
     if (pddata[3] == 0x01) {
 		beep_short_beep();
         gpro_t.g_plasma_flag = 1;
+	    gpro_t.rx_plasma_notice = 1;
 	    if(gpro_t.fan_warning_flag ==0 && cycle_timer_t.wr_rest_ten_minutes_flag  ==0){ //PTC warning flag
           PLASMA_ON();
 	    }
@@ -878,6 +883,7 @@ static void on_cmd_plasma(const uint8_t *pddata)
 	else {
 		 beep_short_beep();
         gpro_t.g_plasma_flag = 0;
+	    gpro_t.rx_plasma_notice = 2;
         PLASMA_OFF();
         send_ack_with_delay(0x03, 0x00);
 		tx_thread_sleep(2);
@@ -889,7 +895,7 @@ static void on_cmd_ultrasonic(const uint8_t *pddata)
 	if(pddata[3]  == 0x01){	//open 
 	  beep_short_beep();
 	  gpro_t.g_mouse_flag =1;
-	 
+	   gpro_t.rx_mouse_notice = 1;
 
 	  if(cycle_timer_t.wr_rest_ten_minutes_flag  == false){
 		  ultra_sound_on();
@@ -902,7 +908,7 @@ static void on_cmd_ultrasonic(const uint8_t *pddata)
 	}
 	else if(pddata[3] == 0x0){ //close 
 	  beep_short_beep();
-	  
+	   gpro_t.rx_mouse_notice = 2;
 	  gpro_t.g_mouse_flag = false;
 	  ultra_sound_off();
 	  
@@ -1143,7 +1149,37 @@ static void on_data_set_temperature_value(const uint8_t *pddata)
      if(pddata[4] == 0x01){
 
 	     gpro_t.set_up_temperature_value = pddata[5];
-	 	 gpro_t.disp_set_temp_rx_flag = 1;
+	 	 gpro_t.disp_set_temp_rx_flag = 1;//gpro_t.dht11_temperature_value
+
+         
+		 if(gpro_t.set_up_temperature_value > gpro_t.dht11_temperature_value){
+			
+			 gpro_t.g_dry_flag=1;
+			if(gpro_t.soft_version == 0){
+
+			   gpro_t.rx_ptc_notice = 1;
+			  if(cycle_timer_t.wr_rest_ten_minutes_flag ==false){
+			         PTC_ON();
+			  }
+
+			}
+			else{
+				gpro_t.rx_ptc_notice = 1;
+
+				if(cycle_timer_t.wr_new_rest_ten_minutes_flag ==false){
+				     PTC_ON();
+
+				}
+
+
+			}
+					  
+		}
+		else{
+			  gpro_t.rx_ptc_notice = 2;//关闭
+			  gpro_t.g_dry_flag=false;
+			  PTC_OFF(); 
+		  }
 		 
      }
 	 

@@ -57,15 +57,17 @@
 
 #define Enable_EventRecorder  0
 
-
-
-
-
-
-
 #if(Enable_EventRecorder == 1)
 	#include "EventRecorder.h"
 #endif
+
+
+typedef enum{
+
+  turn_on = 1,
+  turn_off = 2
+
+}main_ctl_t;
 
 
 typedef struct _main_ref{
@@ -91,8 +93,13 @@ typedef struct _main_ref{
 
  bool  is_time_setting_flag;
  
- /**/
+ 
 
+ /*display board ctl*/
+ uint8_t  rx_ptc_notice;
+ uint8_t  rx_mouse_notice;
+ uint8_t rx_plasma_notice;
+ /************end**************/
  //outside display board ref
  bool external_display_flag;
 
