@@ -290,6 +290,8 @@ static void handler_wifi_update_data(void)
 					wifi_parse_connect_state();
 					
 			}
+
+			
 		    wifi_update_data_handler();
 }
     
@@ -608,7 +610,7 @@ static void handler_report_wifi_tecent(void)
  ************************************************************************/
 static void power_off_handler(void)
 {
-   static uint8_t dc_on=0,fan_one_f=0,counter_r;
+   static uint16_t dc_on=0,fan_one_f=0,counter_r;
    static uint8_t times_counter,switch_flag,time_1s_counter;
 
    static uint32_t wait_timeout = 0;
@@ -738,19 +740,27 @@ static void power_off_handler(void)
 
 		case 8:
 
-		     counter_r ++;
-			if(gpro_t.g_timer_1s_counter > 14 && gpro_t.wifi_connected_success_flag ==1 ){
+		  
+			if(gpro_t.g_timer_1s_counter > 20 && gpro_t.wifi_connected_success_flag ==1 ){
 				gpro_t.g_timer_1s_counter=0;
                MqttData_Publish_PowerOff_Ref(); 
 			   wait_timeout = tx_time_get()+ 200;   
 			}
-			else if( counter_r > 30 &&  gpro_t.wifi_connected_success_flag ==1){
-				 counter_r =0;
+			else if(gpro_t.g_timer_wifi_counter > 90 &&  gpro_t.wifi_connected_success_flag ==1){
+			
+				   gpro_t.g_timer_wifi_counter =0;
 
                 get_beijing_thime_handler();
 			
 
 			}
+
+		   if(gpro_t.get_rx_beijing_time_enable ==2){
+
+		    
+                parse_wifi_time();
+
+             }
 		
           gon_t.off_step = 3;
 		break;

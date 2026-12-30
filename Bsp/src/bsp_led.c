@@ -12,6 +12,7 @@ void power_off_mainboard_fun(void)
 
 	PTC_OFF();
 	PLASMA_OFF();
+	ultra_sound_off();
 
 
 

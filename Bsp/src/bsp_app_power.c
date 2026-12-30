@@ -94,14 +94,13 @@ void get_beijing_thime_handler(void)
    	} 
    	}
    
-   if(gpro_t.get_rx_beijing_time_enable ==2){
+    if(gpro_t.get_rx_beijing_time_enable ==2){
 
-		   beijing_counter_flag =0;
+		      parse_wifi_time();
+	      beijing_counter_flag=0;
 
-	       parse_wifi_time();
-
-
-	}
+      }
+	  else if(gpro_t.get_rx_beijing_time_enable==0)gpro_t.get_rx_beijing_time_enable=1;
  
 
 }
@@ -146,6 +145,7 @@ void System_Status_PowerOn(void)
 	cycle_timer_t.wr_rest_ten_minutes_flag = 0 ; // device_rest_f = 0;		  // é€€å‡ºä¼‘æ¯æ¨¡å¼
 
 	gpro_t.is_doing_connet_wifi_flag =0;
+	gpro_t.wifi_check_net_f = 0;
 
 	
 	gpro_t.fan_warning_flag = 0;	
@@ -581,7 +581,7 @@ static void auto_connect_wifi_handler(void)
 	    gpro_t.wifi_connected_success_flag=0;
 		
 	   send_usart2_data((const uint8_t *)"AT+RST\r\n", strlen("AT+RST\r\n"));
-        wait_timeout = tx_time_get()+ 300;//tx_thread_sleep(200);//10ms *100 =1s.
+        wait_timeout = tx_time_get()+ 500;//tx_thread_sleep(200);//10ms *100 =1s.
      
 
 		gpro_t.dc_connect_net_step =1;
@@ -604,7 +604,7 @@ static void auto_connect_wifi_handler(void)
 	 // HAL_UART_Transmit(&huart2, "AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"), 0xffff);//??
 	       send_usart2_data((const uint8_t *)"AT+TCMQTTCONN=1,5000,240,0,1\r\n", strlen("AT+TCMQTTCONN=1,5000,240,0,1\r\n"));
 		
-	        wait_timeout = tx_time_get()+ 300;//tx_thread_sleep(200);//10*100ms = 
+	        wait_timeout = tx_time_get()+ 600;//tx_thread_sleep(200);//10*100ms = 
 		   	gpro_t.dc_connect_net_step=4;
 	        gpro_t.wifi_off_step = 0;
 	        
@@ -620,8 +620,8 @@ static void auto_connect_wifi_handler(void)
 	            gpro_t.dc_connect_net_step =5;
 	        
 			    SendWifiData_To_Cmd(0x1F,0x01); //link wifi order 1 --link wifi net is success.
-	                //delay_ms(100);
-	            wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);//10*100ms = 
+	            tx_thread_sleep(2);
+	            //wait_timeout = tx_time_get()+ 10;//tx_thread_sleep(10);//10*100ms = 
 	          
 		}
 	    else{
