@@ -44,7 +44,7 @@ static void Get_Beijing_Time(void)
 void get_beijing_thime_handler(void)
 {
 
-  static uint8_t beijing_counter_flag;
+  static uint8_t beijing_counter_flag; //60s input 
 
   if(gpro_t.is_doing_connet_wifi_flag == true || gpro_t.wifi_connected_tencent_flag == true || gpro_t.wifi_check_net_f == 1) return ;
   
@@ -56,7 +56,7 @@ void get_beijing_thime_handler(void)
   else if(gpro_t.beijing_time_flag == true &&  beijing_counter_flag != 100){
 
       beijing_counter_flag ++;
-	  if(beijing_counter_flag ==30){
+	  if(beijing_counter_flag == 2){//60s=1miute
 	     gpro_t.get_rx_beijing_time_enable =1;
 	     beijing_counter_flag =100;
 
@@ -492,7 +492,7 @@ void dc_power_on_wifi_run(void)
     static uint8_t s_dc_synced = 0;      // 0: 未完成上电云端同步, 1: 已完成同步
     static uint8_t s_last_wifi_state = 0xFF; // 记录上次发送给显示板的联网状态，防止重复刷串口
 
-    if(gpro_t.wifi_connected_tencent_flag == true || gpro_t.is_doing_connet_wifi_flag == true) return;
+    if(gpro_t.wifi_connected_tencent_flag == true || gpro_t.is_doing_connet_wifi_flag == true || gpro_t.phone_app_timer_power_on_flag ==true ) return;
 	
    // 1. 正在执行重连步骤时（step < 6），专心连网，禁止发状态查询指令干扰串口
     if (gpro_t.dc_connect_net_step < 6)
