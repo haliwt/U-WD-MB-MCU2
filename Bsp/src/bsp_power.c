@@ -86,8 +86,8 @@ TimeSharingTask_t g_tasks[] = {
     {0, 500,       handler_read_dht11_to_outside_diplay}, // 5s = 500 *10ms= 5000ms 
     {0, 6000,      handler_wifi_get_beijing_time},   /* 1minute = 6000 * 10ms=   */
     {0, 6700,      handler_report_wifi_tecent},  /*67s = 6700 * 10ms =  6700   */
-    {0, 12400,     handler_wifi_notice}         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
-    
+    {0, 12400,     handler_wifi_notice},         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
+    {0, 60,        handler_wifi_report}
 	
 };
 
@@ -290,7 +290,7 @@ static void handler_wifi_update_data(void)
 					
 			}
 
-			if(gpro_t.rx_ptc_notice == 1){
+			if(gpro_t.rx_ptc_notice == 1 && gpro_t.ptc_manual_off_lock_flag == false){
                  
 			   gpro_t.rx_ptc_notice =0; 
 			   MqttData_Publish_SetPtc(1);
@@ -847,8 +847,9 @@ void power_on_off_handler(void)
 
 static void module_wifi_report_handler(void)
 {
-    // å¦‚æžœç³»ç»Ÿå·²ç»æŠ¥è­¦ï¼Œæ¸…ç©ºä¸šåŠ¡æ ‡å¿—ï¼Œä¸è¿›è¡Œæ­£å¸¸ä¸ŠæŠ¥ï¼ˆæˆ–è€…åœ¨æ­¤å¤„å¢žåŠ ä¸ŠæŠ¥æŠ¥è­¦é”™è¯¯ç çš„é€»è¾‘ï¼‰
-    if (gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag == true) {
+    if(gpro_t.wifi_connected_success_flag == false) return ;
+    if (gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag == true || gpro_t.is_doing_connet_wifi_flag == true \
+		|| gpro_t.beijing_time_flag == 1 || gpro_t.wifi_check_net_f == 1 ||gpro_t.wifi_check_net_f == 2) {
        
         return;
     }
@@ -864,9 +865,18 @@ static void module_wifi_report_handler(void)
     if (gpro_t.wifi_connected_success_flag == true) {
         
         // PTC çŠ¶æ€æœ‰å˜åŠ¨åˆ™ä¸ŠæŠ¥
-        if (ptc_default != gpro_t.g_dry_flag) {
+        if (ptc_default != gpro_t.g_dry_flag){
             ptc_default = gpro_t.g_dry_flag;
-            MqttData_Publish_SetPtc(gpro_t.g_dry_flag ?  true : false);
+
+		   if(gpro_t.ptc_manual_off_lock_flag == true){
+                gpro_t.g_dry_flag = false;
+			    MqttData_Publish_SetPtc(0);
+
+			}
+		    else if(gpro_t.ptc_manual_off_lock_flag == false){
+              MqttData_Publish_SetPtc(gpro_t.g_dry_flag ?  true : false);
+
+		    }
              
         }
 
@@ -884,12 +894,6 @@ static void module_wifi_report_handler(void)
            
         }
 
-//        // æ¸©åº¦å®šæ—¶ä¸ŠæŠ¥
-//        if (gpro_t.tx_wifi_temperature_f == 1) {
-//            gpro_t.tx_wifi_temperature_f++;
-//            MqttData_Publis_SetTemp(gctl_t.set_temperature_value);
-//           // tx_thread_sleep(20);
-//        }
     }
 }
 

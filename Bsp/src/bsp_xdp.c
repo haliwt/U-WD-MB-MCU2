@@ -1146,11 +1146,16 @@ static void on_cmd_ptc_enable_now(const uint8_t *pddata)
 //0x2A //smart phone or display  board set temperature .receive.
 static void on_data_set_temperature_value(const uint8_t *pddata)
 {
-     if(pddata[4] == 0x01){
+     static uint8_t rx_data = 0xff;
+
+	 if(pddata[4] == 0x01){
 
 	     gpro_t.set_up_temperature_value = pddata[5];
-	 	 gpro_t.disp_set_temp_rx_flag = 1;//gpro_t.dht11_temperature_value
 
+         if(rx_data !=gpro_t.set_up_temperature_value){
+	        rx_data =gpro_t.set_up_temperature_value;
+	 	 gpro_t.disp_set_temp_rx_flag = 1;//gpro_t.dht11_temperature_value
+         gpro_t.ptc_manual_off_lock_flag = false;
          
 		 if(gpro_t.set_up_temperature_value > gpro_t.dht11_temperature_value){
 			
@@ -1180,7 +1185,9 @@ static void on_data_set_temperature_value(const uint8_t *pddata)
 			  gpro_t.g_dry_flag=false;
 			  PTC_OFF(); 
 		  }
-		 
+
+        }
+		
      }
 	 
 }

@@ -248,9 +248,10 @@ void Parse_Tencent_Data(void)
      else if(strstr((const char *)wifi_t.rx_data_array,"\"ptc\":0") && gpro_t.g_power_flag == 1){
                 
 			
-			 memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
+			    memset(wifi_t.rx_data_array, 0, wifi_t.rx_recoder_counter);
 	            wifi_t.wifi_rx_signal_f= PTC_OFF_ITEM;
-			   
+			    gpro_t.ptc_manual_off_lock_flag = true;
+				
                
 				return;
     }
@@ -502,10 +503,9 @@ static void evt_ptc_off(void)
       
         gpro_t.ptc_manual_off_lock_flag = 1;
 
-       // LED_PTC_OFF();
         PTC_OFF();//RELAY_OFF();
 
-       // key_input_temp_f = 1;
+      
 
   
          SendWifiData_To_Cmd(0x02, 0x00);

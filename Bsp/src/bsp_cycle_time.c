@@ -225,6 +225,10 @@ void CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 		  	       PTC_ON();
 			
           }
+		  else if(gpro_t.ptc_manual_off_lock_flag== true){
+		       PTC_OFF();
+
+		  }
 		  if(gpro_t.g_plasma_flag== true)PLASMA_ON();
 		  if(gpro_t.g_mouse_flag==true) ultra_sound_on();
 		  if(gpro_t.wifi_connected_success_flag == true){
@@ -267,7 +271,7 @@ void CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 
 /**
   * @brief  new display board software version 
-  * @param  this 2 hours timer be used to display board finish
+  * @param  new display board version 
   * @retval 无
 **/
 void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer)

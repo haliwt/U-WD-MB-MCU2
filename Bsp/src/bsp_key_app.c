@@ -320,6 +320,9 @@ void mode_key_handler(void)
 *****************************************************************/
 void direct_temperature_compraison_handler(void)
 {
+
+   
+
 	if(gpro_t.set_up_temperature_value > gpro_t.dht11_temperature_value){
  
 	   gpro_t.g_dry_flag = true; //gpro_t.gPtc=1;
