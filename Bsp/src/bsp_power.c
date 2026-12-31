@@ -452,7 +452,7 @@ static void handler_fan_adc(void)
    static uint8_t counter_sound;
    //uint16_t fan_current;
 
-   if(cycle_timer_t.wr_new_rest_ten_minutes_flag ==true || gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.ptc_high_temperature_f == true) return ;
+   if(cycle_timer_t.wr_rest_ten_minutes_flag ==true || gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.ptc_high_temperature_f == true) return ;
 
 
      if(gpro_t.fan_warning_flag == true ){
@@ -501,12 +501,7 @@ static void handler_fan_adc(void)
 
 			}
 }
-    
-	   
-
-
-
-  /**
+/**
 *
 *@brief 
 *@notice

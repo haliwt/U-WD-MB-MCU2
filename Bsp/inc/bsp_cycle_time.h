@@ -32,9 +32,9 @@ typedef struct CYCLE_TIMER{
     volatile uint8_t  timer_one_second_counter;
     volatile uint16_t work_duration_min;  // 工作持续时间 (min)
     bool   wr_rest_ten_minutes_flag;
-	bool   wr_new_rest_ten_minutes_flag;
+	
     volatile uint8_t rest_duration_min;  // 休息持续时间 (m)
-    volatile uint8_t rest_new_duration_min; // 新版本软件的休息持续时间
+   
     uint8_t state_start_tick;  // 进入当前状态时的系统绝对时间戳 (ms)
     uint8_t cycle_count;       // 已完成的完整循环次数
     volatile uint8_t timer_one_min_counter;

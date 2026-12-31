@@ -477,7 +477,7 @@ static void evt_ptc_on(void)
         gpro_t.g_dry_flag = 1;
         gpro_t.ptc_manual_off_lock_flag = 0;
 
-        if(cycle_timer_t.wr_new_rest_ten_minutes_flag == false && gpro_t.fan_warning_flag == false){
+        if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_flag == false){
            PTC_ON();//RELAY_ON();
 
         }
@@ -529,7 +529,7 @@ static void evt_anion_on(void)
  
          SendWifiData_To_Cmd(0x03, 0x01);
 	     tx_thread_sleep(2);
-        if(cycle_timer_t.wr_new_rest_ten_minutes_flag == false && gpro_t.fan_warning_flag == false){
+        if(cycle_timer_t.wr_rest_ten_minutes_flag == false && gpro_t.fan_warning_flag == false){
 	      Plasma_Ctrl();
        	}
 
@@ -573,7 +573,7 @@ static void evt_sonic_on(void)
          SendWifiData_To_Cmd(0x04, 0x01);
 		  tx_thread_sleep(2);
         
-        if(cycle_timer_t.wr_new_rest_ten_minutes_flag == false){ 
+        if(cycle_timer_t.wr_rest_ten_minutes_flag == false){ 
         	Ultra_Sound_Ctrl();
         }
         MqttData_Publish_SetUltrasonic(1);

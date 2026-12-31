@@ -1041,19 +1041,22 @@ static void on_cmd_two_works(const uint8_t *pdata)
 
    if(pdata[3]==1){ // works run four recach 2 hours 
 
-	    cycle_timer_t.wr_new_rest_ten_minutes_flag = true;
+	  
+		cycle_timer_t.wr_rest_ten_minutes_flag = true;
+		
 	    PTC_OFF(); //ptc off;
 		PLASMA_OFF() ; //plasma turn off.
 		ultra_sound_off();
-		cycle_timer_t.rest_new_duration_min = 1;
+		cycle_timer_t.rest_duration_min = 61;
 		SendWifiData_Answer_Cmd(0x19 ,0x01);//copy cmd
 		tx_thread_sleep(2);
-	    cycle_timer_t.rest_new_duration_min = 1;
+	   
 
 	}
 	else if(pdata[3]==0){
 
-		cycle_timer_t.wr_new_rest_ten_minutes_flag = false;
+		
+		cycle_timer_t.wr_rest_ten_minutes_flag = false;
 	    if(gpro_t.g_dry_flag ==1 && gpro_t.ptc_manual_off_lock_flag ==0){
 		   PTC_ON();
 		}
@@ -1171,7 +1174,7 @@ static void on_data_set_temperature_value(const uint8_t *pddata)
 			else{
 				gpro_t.rx_ptc_notice = 1;
 
-				if(cycle_timer_t.wr_new_rest_ten_minutes_flag ==false){
+				if(cycle_timer_t.wr_rest_ten_minutes_flag ==false){
 				     PTC_ON();
 
 				}
@@ -1216,6 +1219,7 @@ static const cmd_route_t k_cmd_routes[] = {
     { 0x11,       on_cmd_0x11           }, // 0x11 指令外接显示板通知
     { 0x16,       on_cmd_sound_answer   },// 0x16 蜂鸣器，必须有应答信号
 	{ 0x17, 	  on_cmd_ai_mode		}, // AI 模式
+    { 0x19,       on_cmd_two_works                },  //工作两个小时，休息10分钟
     { 0x1A,       on_data_set_temperature_value   }, //设置温度值，按键板 
     { 0x1E,       on_cmd_fan_speed      }, // 风速数据
     { 0x1F,       NULL                  }, // Wi-Fi 连接通知（自动原样回传 ACK）

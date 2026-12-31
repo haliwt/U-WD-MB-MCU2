@@ -141,23 +141,15 @@ void CycleTimer_Process(void)
 
     if(gpro_t.soft_version  > 0){
 
-	    if(cycle_timer_t.wr_new_rest_ten_minutes_flag == true){
+	    if(cycle_timer_t.wr_rest_ten_minutes_flag == true){
 
-			cycle_timer_t.timer_one_second_counter++;
+		       cycle_timer_t.rest_duration_min --;
 
-		   if(cycle_timer_t.timer_one_second_counter> 59){// one minute
-
-            cycle_timer_t.rest_new_duration_min --;
-
-		    if(cycle_timer_t.rest_new_duration_min ==0){
-			   cycle_timer_t.rest_new_duration_min = 1;
+		    if(cycle_timer_t.rest_duration_min ==0){
+			   cycle_timer_t.rest_duration_min = 2;
              }
 		  }
-        
-		}
-
-
-	}
+	 }
 	else{
  
       cycle_timer_t.timer_one_second_counter ++ ; // increase one sencod .
@@ -279,7 +271,7 @@ void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
     
    static  bool wk_rest_flag = false;
 
-	if(timer->wr_new_rest_ten_minutes_flag == false){
+	if(timer->wr_rest_ten_minutes_flag == false){
 
 		if(wk_rest_flag == true){
 		  if(gpro_t.ptc_manual_off_lock_flag==false && gpro_t.g_dry_flag == true){
@@ -301,14 +293,14 @@ void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 	}
 	else{
 
-	    if(timer->wr_new_rest_ten_minutes_flag == true){
+	    if(timer->wr_rest_ten_minutes_flag == true){
 		     wk_rest_flag = true;
 			 PTC_OFF(); //ptc off;
 			 PLASMA_OFF() ; //plasma turn off.
              ultra_sound_off();
 
 		
-		      if(timer->rest_new_duration_min == 0){
+		      if(timer->rest_duration_min == 0 || timer->rest_duration_min < 2){
 		   
 					   fan_stop();
 			  }

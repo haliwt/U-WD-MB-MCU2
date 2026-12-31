@@ -170,21 +170,6 @@ void wifi_update_data_handler(void)
 
 
 	 case 9:
-	  	  send_times ++ ;
-		  gpro_t.phone_app_timer_power_on_flag = false ;
-	  	  if(gpro_t.wifi_connected_success_flag ==1 &&  send_times > 900 ){//200ms
-		  	    send_times=0;
-			
-				Update_Dht11_Totencent_Value();
-                 wait_timeout=tx_time_get()+10;//tx_thread_sleep(20);// delay_ms(200);
-        }
-
-	    gpro_t.wifi_run_step =10;
-
-	 break;
-
-
-	 case 10:
           send_cloud++;
 		  if(send_cloud > 330){//200ms * 300=
 		  	send_cloud=0;
