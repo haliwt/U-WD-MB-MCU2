@@ -148,7 +148,13 @@ void System_Status_PowerOn(void)
 	gpro_t.wifi_check_net_f = 0;
 
 	
-	gpro_t.fan_warning_flag = 0;	
+	gpro_t.fan_warning_flag = 0;
+	//display board heartbeat ref
+	gpro_t.disp_heartbeat_flag = false;
+    gpro_t.disp_heartbeat_counter =0;
+	gpro_t.disp_ack_heartbeat_counter=0;
+    gpro_t.disp_not_connected_flag = false;
+	//end
 
 	 #if DEBUG_FLAG
 	      cycle_timer_t.work_duration_min = 3;
@@ -161,7 +167,7 @@ void System_Status_PowerOn(void)
 	 gpro_t.is_time_setting_flag = 0;
 	
 	 
-	  gpro_t.is_time_setting_flag = 0;
+
 
 
 	#endif 
@@ -800,4 +806,11 @@ void connect_ifnot_wifi_to_display(void)
 		
 
 }
+/**
+*
+*@brief 
+*@param  
+*
+**/
+
 

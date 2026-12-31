@@ -1039,6 +1039,7 @@ static void on_cmd_sound_answer(const uint8_t *pdata)
 static void on_cmd_two_works(const uint8_t *pdata)
 {
 
+  #if 0
    if(pdata[3]==1){ // works run four recach 2 hours 
 
 	  
@@ -1073,7 +1074,7 @@ static void on_cmd_two_works(const uint8_t *pdata)
 		tx_thread_sleep(2);
 
 	}
-
+  #endif 
 }
 	  
 
@@ -1196,7 +1197,9 @@ static void on_data_set_temperature_value(const uint8_t *pddata)
 
 static void on_cmd_soft_version(const uint8_t *pdata)
 {
+  #if !DEBUG_FLAG
    gpro_t.soft_version = pdata[3];
+  #endif 
 }
 
 // 命令路由总表（所有未实现功能的预留指令如 0x05/0x0B/0x15/0x1C/0x20/0x2A/0x2B 可暂不占表，后续随用随加）
@@ -1310,6 +1313,19 @@ void on_ack_wifi(const uint8_t *pdata)
 
 
 }
+//0xFC: 显示板心跳指令
+void on_ack_heartbeat(const uint8_t *pdata)
+{
+    uint8_t state = pdata[4];
+	if (state == 0x01U) 
+    {
+		
+		gpro_t.disp_ack_heartbeat_counter ++;
+		gpro_t.disp_heartbeat_flag = true;
+	}
+		
+}
+
 // 预留扩展处理函数示例（后续哪条指令需要同步状态，取消注释并实现即可）：
 // static void on_ack_ptc(const uint8_t *pdata)        { ... }
 // static void on_ack_plasma(const uint8_t *pdata)     { ... }
@@ -1320,13 +1336,13 @@ void on_ack_wifi(const uint8_t *pdata)
 
 // 应答路由总表（存入 Flash，目前仅 1 条有效业务，仅占 8 字节 Flash；后续随用随加）
 static const ack_route_t k_ack_routes[] = {
-    { 0x01U, on_ack_power      }, // 开关机应答
-    // { 0x02U, on_ack_ptc        }, // 预留：PTC 应答
-    // { 0x03U, on_ack_plasma     }, // 预留：等离子应答
-    // { 0x04U, on_ack_ultrasonic }, // 预留：超声波应答
-       { 0x05U, on_ack_wifi       }, // 预留：Wi-Fi 配网应答
-    // { 0x10U, on_ack_0x10       }, // 预留：0x10 应答
-    // { 0x1CU, on_ack_time       }, // 预留：时间同步应答
+       { 0x01U, on_ack_power      }, // 开关机应答
+    // { 0x02U, 	on_ack_ptc        }, // 预留：PTC 应答
+    // { 0x03U, 	on_ack_plasma     }, // 预留：等离子应答
+    // { 0x04U, 	on_ack_ultrasonic }, // 预留：超声波应答
+       { 0x05U, 	on_ack_wifi       }, // Wi-Fi 配网应答
+    // { 0x10U, 	on_ack_0x10       }, // 预留：0x10 应答
+       { 0xFC, 		on_ack_heartbeat         }, // diplay board ack heartbeat
 };
 
 void parse_copy_cmd_or_data_handler(uint8_t *pdata)

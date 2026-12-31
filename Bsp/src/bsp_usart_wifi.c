@@ -649,15 +649,15 @@ static void evt_temperature(void)
 
         gpro_t.ptc_manual_off_lock_flag = 0;
         gpro_t.set_temperature_value_flag = 1;
-        
+        gpro_t.rx_wifi_temp_flag = true;
 
-      
+       #if 0
          SendWifiData_To_Data(0x2A, gpro_t.set_up_temperature_value);
 		 tx_thread_sleep(3);
          SendWifiData_To_Data(0x3A, gpro_t.set_up_temperature_value); //smart phone set temperature value .
 		 tx_thread_sleep(3);//tx_thread_sleep(1);//HAL_Delay(10);
         
-		//direct_compare_set_temp_value();
+	    #endif 
 
         MqttData_Publis_SetTemp(gpro_t.set_up_temperature_value);
 		

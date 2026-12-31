@@ -123,7 +123,7 @@ typedef struct _main_ref{
  bool  wifi_led_fast_blink; 
  bool  connect_wifi_state;
  bool  rx_tencent_data_success;
- 
+ bool  rx_wifi_temp_flag;
  bool  wifi_connected_tencent_flag;
  bool   beijing_time_flag;
  /*wifi ref end*/
@@ -170,6 +170,11 @@ typedef struct _main_ref{
 
  //the second diplay board ref
  bool second_disp_flag;
+
+ uint16_t  disp_heartbeat_counter;
+ uint16_t  disp_ack_heartbeat_counter;
+ bool disp_not_connected_flag;
+ bool      disp_heartbeat_flag;
 
  /*end*/
 

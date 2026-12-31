@@ -39,6 +39,7 @@ power_state gon_t;
 /* 1 tick = 10msï¼Œå³ 1s = 100 ticksï¼Œçº¯ä¹˜æ³•/å¸¸é‡ï¼Œæ— é™¤æ³• */
 #define SEC_TO_TICKS(s)     ((uint32_t)(s) * 100U)
 
+#define HB_PERIOD_TICKS       1
 
 
 typedef struct{
@@ -70,6 +71,8 @@ static void handler_report_wifi_tecent(void);
 
 static void handler_wifi_notice(void);
 
+static void handler_disp_heartbeat(void);
+
 //volatile uint8_t time_slot ;
 
 
@@ -79,7 +82,7 @@ TimeSharingTask_t g_tasks[] = {
     {0, 20,        handler_wifi_update_data},      //3s = 3 *100ms = 
     {0, 2000,      handler_works_hours},            //30s= 5000 * 10ms =5000*10ms = 50000ms =50s
     {0, 770,       handler_fan_adc},                //
-    {0, 24000,     handler_wifi_update_temp_humidity},//240s * 240 = 240s=4 åˆ†é’Ÿ
+    {0, 24000,     handler_wifi_update_temp_humidity},//240s = 24000*10ms
     {0, 2200,      handler_fan_speed_state},          //22s
     {0, 10,        handler_link_wifi},               //14*1ms =140ms
     {0, 18000,     handler_auto_check_wifi_state},    //3 minutes = 18000*10ms =180000ms = 180s
@@ -87,7 +90,8 @@ TimeSharingTask_t g_tasks[] = {
     {0, 6000,      handler_wifi_get_beijing_time},   /* 1minute = 6000 * 10ms=   */
     {0, 6700,      handler_report_wifi_tecent},  /*67s = 6700 * 10ms =  6700   */
     {0, 12400,     handler_wifi_notice},         // 124s = 124 *100ms =124 *1000ms= 124s = 2 minutes 4s (1 tick = 10ms)
-    {0, 60,        handler_wifi_report}
+    {0, 60,        handler_wifi_report},
+    {0, 18300,     handler_disp_heartbeat}        //
 	
 };
 
@@ -270,7 +274,7 @@ static void power_on_cycle_handler(void)
 **/
 static void handler_wifi_update_data(void)
 {
-
+   static uint8_t rx_wifi_counter;
     rest_ten_minutes_handler(&cycle_timer_t);
 
 	if(gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.wifi_connected_success_flag== false || gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag ==true) return ;
@@ -305,7 +309,7 @@ static void handler_wifi_update_data(void)
 
             }
 
-			if(gpro_t.rx_plasma_notice == 1){
+			if(gpro_t.rx_plasma_notice == 1  ){
                  
 			   gpro_t.rx_plasma_notice  =0; 
 			    MqttData_Publish_SetPlasma(1);
@@ -318,7 +322,7 @@ static void handler_wifi_update_data(void)
 
             }
 
-			if(gpro_t.rx_mouse_notice == 1){
+			if(gpro_t.rx_mouse_notice == 1 ){
                  
 			   gpro_t.rx_mouse_notice  =0; 
 			    MqttData_Publish_SetUltrasonic(1);
@@ -330,6 +334,17 @@ static void handler_wifi_update_data(void)
 			    MqttData_Publish_SetUltrasonic(0);
 
             }
+
+			if(gpro_t.rx_wifi_temp_flag == true){
+
+                 
+				SendWifiData_To_Data(0x2A, gpro_t.set_up_temperature_value);
+		        tx_thread_sleep(3);
+			
+                SendWifiData_To_Data(0x3A, gpro_t.set_up_temperature_value); //smart phone set temperature value .
+		         tx_thread_sleep(2);//tx_thread_sleep(1);//HAL_Delay(10);
+                 gpro_t.rx_wifi_temp_flag = false;
+			}
 
 			
 
@@ -587,10 +602,6 @@ static void handler_link_wifi(void)
 		}
 	} 
 	
-
-	
-		  
-
 }
 /**
 	*
@@ -628,6 +639,36 @@ static void handler_report_wifi_tecent(void)
     }
 
 }
+/**
+	*
+	*@brief 
+	*@notice
+	*@param
+	*@retval
+	*
+**/
+static void handler_disp_heartbeat(void)
+{
+
+ 
+   
+	if(gpro_t.disp_heartbeat_flag == true){
+
+		if((gpro_t.disp_heartbeat_counter -  gpro_t.disp_ack_heartbeat_counter) >= 3){
+
+                 gpro_t.disp_not_connected_flag = true;
+				 beep_high_temperature_sound();
+		}
+		
+	}
+	
+    send_cmd_disp_heartbeat();
+	tx_thread_sleep(2);//time_out = tx_time_get()+HB_PERIOD_TICKS;//tx_thread_sleep(2);
+	gpro_t.disp_heartbeat_counter++;
+
+
+}
+
 
 /************************************************************************
  *

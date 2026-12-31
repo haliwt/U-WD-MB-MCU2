@@ -37,6 +37,7 @@ void SendWifiData_To_PanelTime(uint8_t hours,uint8_t minutes,uint8_t seconds);
 void SendWifiData_To_PanelWindSpeed(uint8_t pfan);
 
 
+void send_cmd_disp_heartbeat(void);
 
 
 #endif 

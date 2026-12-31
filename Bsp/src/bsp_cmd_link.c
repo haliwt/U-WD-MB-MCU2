@@ -273,7 +273,29 @@ void SendWifiData_Answer_Cmd(uint8_t cmd ,uint8_t data)
 	
 }
 
+/********************************************************************************
+    **
+    *Function Name
+    *Function : commad order , data -command type
+    *Input Ref: commad order , data -command type
+    *Return Ref:NO
+    *
+*******************************************************************************/
+void send_cmd_disp_heartbeat(void)
+{
+        outputBuf[0]=FRAME_MAIN_HEADER; //main board of ID :0X5A
+        outputBuf[1]=0x10; //main board device No: 0x10
+        outputBuf[2]=0xFC; // answer cmd :
+        outputBuf[3]= 0x01; // 0x0F : is data ,don't command order.
+        outputBuf[4]= 0x00; // don't data ,onlay is command order,recieve data is 1byte .
+       
+        outputBuf[5] = 0xFE; //frame is end of byte.
+        outputBuf[6] = 0x49;//bcc_check(outputBuf,6);
+        
+        transferSize=7;
+		send_usart1_data(outputBuf,transferSize);
 
+}
 
 
 

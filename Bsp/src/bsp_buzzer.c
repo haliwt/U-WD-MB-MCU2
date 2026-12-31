@@ -86,17 +86,17 @@ void buzzer_off(void)
 void beep_high_temperature_sound(void)
 {
 	fan_err_beep_on();
-	tx_thread_sleep(20);
+	tx_thread_sleep(300);
 	fan_err_beep_on();
-	tx_thread_sleep(20);
+	tx_thread_sleep(300);
 	fan_err_beep_on();
-	tx_thread_sleep(20);
+	tx_thread_sleep(300);
 	fan_err_beep_on();
-	tx_thread_sleep(20);
+	tx_thread_sleep(300);
 	fan_err_beep_on();
-	tx_thread_sleep(20);
+	tx_thread_sleep(300);
 	fan_err_beep_on();
-	tx_thread_sleep(20);
+	tx_thread_sleep(300);
 
 }
 

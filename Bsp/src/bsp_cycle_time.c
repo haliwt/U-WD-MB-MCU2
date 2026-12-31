@@ -238,7 +238,7 @@ void CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 
 	    if(timer->wr_rest_ten_minutes_flag == true){
 		     wk_rest_flag = true;
-			 PTC_ON(); //ptc off;
+			 PTC_OFF(); //ptc off;
 			 PLASMA_OFF() ; //plasma turn off.
              ultra_sound_off();
 

@@ -23,7 +23,7 @@ extern "C" {
 
 #define WD_MB01_S01_S02    0
 
-#define DEBUG_FLAG     0
+#define DEBUG_FLAG     1
 
 
 typedef struct  _power_state{
