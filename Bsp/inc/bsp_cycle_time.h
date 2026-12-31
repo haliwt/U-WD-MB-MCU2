@@ -91,6 +91,7 @@ void CycleTimer_Countdown_Works(Cycle_Timer_T *timer);
 void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer);
 
 
+void rest_ten_minutes_handler(Cycle_Timer_T *timer);
 
 
 #endif 

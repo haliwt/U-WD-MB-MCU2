@@ -1047,7 +1047,7 @@ static void on_cmd_two_works(const uint8_t *pdata)
 	    PTC_OFF(); //ptc off;
 		PLASMA_OFF() ; //plasma turn off.
 		ultra_sound_off();
-		cycle_timer_t.rest_duration_min = 61;
+		cycle_timer_t.rest_duration_min = 60;
 		SendWifiData_Answer_Cmd(0x19 ,0x01);//copy cmd
 		tx_thread_sleep(2);
 	   
@@ -1062,6 +1062,13 @@ static void on_cmd_two_works(const uint8_t *pdata)
 		}
 		if(gpro_t.g_plasma_flag==1)PLASMA_ON();
 		if(gpro_t.g_mouse_flag==1) ultra_sound_on();//WT.EDIT 2026.01.26
+		if(gpro_t.wifi_connected_success_flag == true){
+		    	fan_run_state();//wifiFan_Ctrl_Process();
+		 }
+		 else{
+			fan_wind_speed_full();
+     
+		 }
 		SendWifiData_Answer_Cmd(0x19 ,0x0);//copy cmd
 		tx_thread_sleep(2);
 
@@ -1147,41 +1154,31 @@ static void on_cmd_ptc_enable_now(const uint8_t *pddata)
 // 0x27/0x17/0x07: APP 端 AI 模式同步
 
 //0x2A //smart phone or display  board set temperature .receive.
+uint8_t rx_temp_data ;
+
 static void on_data_set_temperature_value(const uint8_t *pddata)
 {
-     static uint8_t rx_data = 0xff;
+    // static uint8_t rx_temp_data = 0xff;
 
 	 if(pddata[4] == 0x01){
 
 	     gpro_t.set_up_temperature_value = pddata[5];
 
-         if(rx_data !=gpro_t.set_up_temperature_value){
-	        rx_data =gpro_t.set_up_temperature_value;
+         if(rx_temp_data !=gpro_t.set_up_temperature_value){
+	        rx_temp_data =gpro_t.set_up_temperature_value;
 	 	 gpro_t.disp_set_temp_rx_flag = 1;//gpro_t.dht11_temperature_value
          gpro_t.ptc_manual_off_lock_flag = false;
          
 		 if(gpro_t.set_up_temperature_value > gpro_t.dht11_temperature_value){
 			
 			 gpro_t.g_dry_flag=1;
+			 gpro_t.rx_ptc_notice = turn_on;
 			if(gpro_t.soft_version == 0){
 
-			   gpro_t.rx_ptc_notice = 1;
-			  if(cycle_timer_t.wr_rest_ten_minutes_flag ==false){
-			         PTC_ON();
-			  }
-
-			}
-			else{
-				gpro_t.rx_ptc_notice = 1;
-
-				if(cycle_timer_t.wr_rest_ten_minutes_flag ==false){
+			    if(cycle_timer_t.wr_rest_ten_minutes_flag ==false){
 				     PTC_ON();
-
-				}
-
-
-			}
-					  
+                }
+			}		  
 		}
 		else{
 			  gpro_t.rx_ptc_notice = 2;//关闭

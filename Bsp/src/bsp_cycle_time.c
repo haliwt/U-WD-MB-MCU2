@@ -300,7 +300,7 @@ void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
              ultra_sound_off();
 
 		
-		      if(timer->rest_duration_min == 0 || timer->rest_duration_min < 2){
+		      if(timer->rest_duration_min == 0 || timer->rest_duration_min < 3){
 		   
 					   fan_stop();
 			  }
@@ -312,6 +312,24 @@ void new_CycleTimer_Countdown_Works(Cycle_Timer_T *timer)
 }
 
 
+void rest_ten_minutes_handler(Cycle_Timer_T *timer)
+{
+      if(timer->wr_rest_ten_minutes_flag == true){
+		     
+			 PTC_OFF(); //ptc off;
+			 PLASMA_OFF() ; //plasma turn off.
+             ultra_sound_off();
+
+		
+		      if(timer->rest_duration_min == 0 || timer->rest_duration_min < 2){
+		   
+					   fan_stop();
+			  }
+		
+        }
+
+
+}
 
 
 

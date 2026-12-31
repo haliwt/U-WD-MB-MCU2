@@ -77,7 +77,7 @@ static void handler_wifi_notice(void);
 TimeSharingTask_t g_tasks[] = {
  
     {0, 20,        handler_wifi_update_data},      //3s = 3 *100ms = 
-    {0, 5000,      handler_works_hours},            //50s= 5000 * 10ms =5000*10ms = 50000ms =50s
+    {0, 2000,      handler_works_hours},            //30s= 5000 * 10ms =5000*10ms = 50000ms =50s
     {0, 770,       handler_fan_adc},                //
     {0, 24000,     handler_wifi_update_temp_humidity},//240s * 240 = 240s=4 åˆ†é’Ÿ
     {0, 2200,      handler_fan_speed_state},          //22s
@@ -271,7 +271,9 @@ static void power_on_cycle_handler(void)
 static void handler_wifi_update_data(void)
 {
 
-    if(gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.wifi_connected_success_flag== false || gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag ==true) return ;
+    rest_ten_minutes_handler(&cycle_timer_t);
+
+	if(gpro_t.is_doing_connet_wifi_flag == true ||gpro_t.wifi_connected_success_flag== false || gpro_t.ptc_high_temperature_f == true || gpro_t.fan_warning_flag ==true) return ;
    	      
 
            if(gpro_t.disp_set_temp_rx_flag== 1){
